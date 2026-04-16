@@ -1,0 +1,42 @@
+services:
+  mininet:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile.mininet
+    privileged: true
+    network_mode: host
+    pid: host  # Required for mininet processes
+    volumes:
+      - .:/app
+      - /lib/modules:/lib/modules:ro  # Kernel modules for TC
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /app
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: tail -f /dev/null
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile.mininet
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/app/notebooks
+      - ./results:/app/results
+    working_dir: /app
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./dashboard:/app
+      - ./results:/app/results
+    working_dir: /app
+    environment:
+      - FLASK_ENV=development
+    command: flask run --host=0.0.0.0 --port=5000
