@@ -11,13 +11,15 @@ RUN apt-get update && apt-get install -y \
     iputils-ping \
     net-tools \
     iperf3 \
+    kmod \
     tcpdump \
     tshark \
     curl \
     vim \
     sudo \
     build-essential \
-    lsb-release
+    lsb-release \
+    ca-certificates
 
 WORKDIR /tmp
 RUN apt-get update \
@@ -28,11 +30,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip3 install --no-cache-dir \
-    jupyter \
+    jupyterlab \
     matplotlib \
     numpy \
     pandas \
-    flask \
+    seaborn \
     scapy \
     aioquic
 

@@ -1,0 +1,150 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+
+\begin{document}
+
+\title{Comparative Overview of TCP Congestion Control and QUIC in Adverse Networks}
+\titlerunning{TCP Congestion Control and QUIC}
+\author{PDS Team}
+\authorrunning{PDS Team}
+\institute{Project Documentation}
+
+\maketitle
+
+\begin{abstract}
+This document distills the baseline theory for congestion control mechanisms
+used by TCP and QUIC, with focus on Reno, Tahoe, CUBIC, and BBR. The goal is
+to support later experimental work in simulated adverse environments such as
+lossy Wi-Fi, high-latency satellite links, and bufferbloat-prone paths. We
+collect key terminology and summarize each algorithm's expected behavior before
+measurement.
+
+\keywords{TCP \and QUIC \and Congestion Control \and CUBIC \and BBR}
+\end{abstract}
+
+\section{Introduction}
+Congestion control governs how fast endpoints inject traffic into the network
+while balancing throughput, delay, and fairness. Classic TCP variants use
+packet loss as the primary congestion signal, while modern approaches such as
+BBR additionally model bandwidth and propagation delay. QUIC reuses many
+congestion-control concepts but runs over UDP with transport logic in user
+space.
+
+\section{Terminology}
+\textbf{CWND (Congestion Window):} Sender-side limit on in-flight data that can
+be transmitted without additional acknowledgments.
+
+\textbf{SSTHRESH (Slow Start Threshold):} Boundary between slow start and
+congestion avoidance behavior.
+
+\textbf{RTT (Round-Trip Time):} Time required for a packet to travel from sender
+to receiver and for the acknowledgment to return.
+
+\textbf{Slow Start:} Initial TCP phase where CWND grows exponentially until loss
+or SSTHRESH is reached.
+
+\textbf{Congestion Avoidance:} Phase where CWND growth becomes conservative,
+typically linear in classic TCP.
+
+\textbf{Fast Retransmit:} Early retransmission triggered by duplicate
+acknowledgments instead of waiting for timeout.
+
+\textbf{Fast Recovery:} Post-loss behavior that avoids dropping all the way to
+the initial window after Fast Retransmit.
+
+\section{TCP Reno}
+TCP Reno combines slow start, congestion avoidance, fast retransmit, and fast
+recovery. It improves over older loss-based control by recovering more quickly
+from isolated packet loss events and maintaining better throughput under
+moderate congestion.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.9\textwidth]{image.png}
+\caption{Illustrative TCP Reno congestion window behavior.}
+\label{fig:reno}
+\end{figure}
+
+\section{TCP Tahoe}
+TCP Tahoe uses slow start, congestion avoidance, and fast retransmit, but does
+not include fast recovery. After detecting packet loss, Tahoe resets CWND to
+one segment and restarts slow start. This makes Tahoe more conservative and
+often slower to recover than Reno.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.9\textwidth]{image-1.png}
+\caption{Illustrative TCP Tahoe congestion window behavior.}
+\label{fig:tahoe}
+\end{figure}
+
+\section{CUBIC}
+CUBIC is designed for high-bandwidth, high-latency environments. Instead of
+linear growth, it updates CWND using a cubic function of elapsed time since the
+last congestion event:
+
+\begin{equation}
+W = C(t - K)^3 + W_{\max}
+\end{equation}
+
+where $W$ is the current window, $t$ is time since the last loss event,
+$W_{\max}$ is the pre-loss maximum window, and $C$, $K$ are model constants.
+The algorithm also includes TCP-friendly behavior to coexist with standard TCP
+flows.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.9\textwidth]{image-2.png}
+\caption{Illustrative CUBIC congestion window behavior.}
+\label{fig:cubic}
+\end{figure}
+
+\section{BBR}
+BBR (Bottleneck Bandwidth and Round-trip propagation time) estimates path
+capacity instead of relying primarily on packet loss. It periodically cycles
+through four operating phases: startup, drain, probe bandwidth, and probe RTT.
+By explicitly modeling bandwidth and minimum RTT, BBR attempts to sustain high
+throughput with lower queue buildup on many links.
+
+\section{QUIC}
+QUIC is a transport protocol over UDP that integrates congestion control,
+encryption, and stream multiplexing. In practice, QUIC implementations often
+reuse TCP-derived congestion controllers (for example CUBIC or BBR variants),
+but benefit from user-space deployment and faster protocol evolution.
+
+\section{Network Topology Overview}
+The intended experiment setup uses at least two endpoints and one intermediate
+router. Link conditions are varied to emulate lossy Wi-Fi, high-delay satellite
+paths, and bufferbloat scenarios. These controlled conditions will be used in
+later stages to compare response to loss, latency variation, and recovery
+speed.
+
+\section{Conclusion}
+Reno, Tahoe, CUBIC, and BBR represent different operating trade-offs between
+responsiveness and stability. This document captures the foundational behavior
+needed before running comparative measurements against QUIC transport behavior
+in adverse simulated environments.
+
+\begin{thebibliography}{8}
+\bibitem{src_vt200}
+TCP Congestion Control: CUBIC, QUIC, and BBR,
+\url{https://vt200.com/tcp-congestion-cubic-quic-bbr/},
+last accessed 2026/04/17.
+
+\bibitem{src_gfg}
+GeeksforGeeks: Difference Between TCP Tahoe and TCP Reno,
+\url{https://www.geeksforgeeks.org/tcp-tahoe-and-tcp-reno/},
+last accessed 2026/04/17.
+
+\bibitem{rfc8312}
+Rhee, I., Xu, L., Ha, S., et al.: CUBIC for Fast Long-Distance Networks.
+RFC 8312 (2018).
+
+\bibitem{rfc9002}
+Iyengar, J., Swett, I.: QUIC Loss Detection and Congestion Control.
+RFC 9002 (2021).
+\end{thebibliography}
+
+\end{document}

@@ -22,21 +22,13 @@ services:
     ports:
       - "8888:8888"
     volumes:
-      - ./notebooks:/app/notebooks
-      - ./results:/app/results
-    working_dir: /app
-    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
-
-  dashboard:
-    build:
-      context: ./dashboard
-      dockerfile: Dockerfile
-    ports:
-      - "5000:5000"
-    volumes:
-      - ./dashboard:/app
-      - ./results:/app/results
+      - .:/app
     working_dir: /app
     environment:
-      - FLASK_ENV=development
-    command: flask run --host=0.0.0.0 --port=5000
+      - PYTHONUNBUFFERED=1
+    command: >
+      jupyter lab
+      --ip=0.0.0.0
+      --port=8888
+      --no-browser
+      --allow-root
