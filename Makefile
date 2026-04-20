@@ -60,7 +60,7 @@ docs:
 
 clean:
 	docker compose down --remove-orphans
-	rm -rf results/raw results/plots results/validation
+	rm -rf results/raw results/plots results/validation results/payload
 	rm -f results/summary_runs.csv results/summary_medians.csv results/pcap_summary.json results/report_summary.md
-	mkdir -p results/raw results/plots results/validation
+	mkdir -p results/raw results/plots results/validation results/payload
 	@echo "Experiment artifacts removed. Re-run with: make setup && make test-final && make graphs && make report"

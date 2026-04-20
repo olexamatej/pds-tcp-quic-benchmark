@@ -17,13 +17,19 @@ except ImportError:
 
 NUMERIC_COLUMNS = (
     "throughput_mbps",
+    "sender_throughput_mbps",
+    "goodput_mbps",
+    "goodput_ratio",
     "recovery_time_s",
     "loaded_rtt_ms_avg",
     "loaded_rtt_ms_p95",
     "loaded_rtt_ms_max",
+    "loaded_rtt_ms_std",
+    "ping_loss_ratio",
     "retransmission_ratio",
     "rtt_ms_avg",
     "rtt_ms_p95",
+    "rtt_ms_std",
     "cwnd_avg",
     "cwnd_max",
 )

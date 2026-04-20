@@ -68,6 +68,7 @@ class QUICRunner:
         enable_recovery_probe: bool = True,
         loss_burst_second: float = 30.0,
         loss_burst_duration: float = 0.5,
+        payload_file: Path | None = None,
     ):
         """Run QUIC flow using endpoint processes inside Mininet hosts."""
         if run_dir is None:
@@ -107,6 +108,7 @@ class QUICRunner:
                 enable_recovery_probe=enable_recovery_probe,
                 loss_burst_second=loss_burst_second,
                 loss_burst_duration=loss_burst_duration,
+                payload_file=payload_file,
             )
 
         return payload
@@ -177,7 +179,9 @@ class QUICRunner:
         enable_recovery_probe: bool,
         loss_burst_second: float,
         loss_burst_duration: float,
+        payload_file: Path | None,
     ) -> dict:
+        client_result_file = result_file.with_name("client_result.json")
         server.cmd("pkill -f aioquic_server.py || true")
         server.cmd(
             "python3 /app/quic/aioquic_server.py "
@@ -193,19 +197,25 @@ class QUICRunner:
             ">/tmp/tcpdump_quic.log 2>&1 &"
         )
 
+        client_command = [
+            "python3",
+            "/app/quic/aioquic_client.py",
+            "--host",
+            "10.0.2.2",
+            "--port",
+            str(self.port),
+            "--duration",
+            str(duration),
+            "--interval",
+            "0.5",
+            "--out",
+            str(client_result_file),
+        ]
+        if payload_file is not None:
+            client_command.extend(["--payload-file", str(payload_file)])
+
         proc = client.popen(
-            [
-                "python3",
-                "/app/quic/aioquic_client.py",
-                "--host",
-                "10.0.2.2",
-                "--port",
-                str(self.port),
-                "--duration",
-                str(duration),
-                "--interval",
-                "0.5",
-            ],
+            client_command,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -235,32 +245,42 @@ class QUICRunner:
         server.cmd("pkill -TERM -f aioquic_server.py || true")
         time.sleep(1)
 
-        try:
-            payload = json.loads(stdout.strip().splitlines()[-1])
-        except json.JSONDecodeError:
-            payload = {
-                "status": "error",
-                "scenario": scenario,
-                "implementation": "aioquic",
-                "return_code": return_code,
-                "stdout": stdout,
-                "stderr": stderr,
-                "note": "aioquic client did not emit valid JSON.",
-            }
-        except IndexError:
-            payload = {
-                "status": "error",
-                "scenario": scenario,
-                "implementation": "aioquic",
-                "return_code": return_code,
-                "stdout": stdout,
-                "stderr": stderr,
-                "note": "aioquic client emitted no output.",
-            }
+        payload = None
+        if client_result_file.exists():
+            try:
+                with open(client_result_file, "r", encoding="utf-8") as handle:
+                    payload = json.load(handle)
+            except (json.JSONDecodeError, OSError):
+                payload = None
+
+        if payload is None:
+            try:
+                payload = json.loads(stdout.strip().splitlines()[-1])
+            except json.JSONDecodeError:
+                payload = {
+                    "status": "error",
+                    "scenario": scenario,
+                    "implementation": "aioquic",
+                    "return_code": return_code,
+                    "stdout": stdout,
+                    "stderr": stderr,
+                    "note": "aioquic client did not emit valid JSON.",
+                }
+            except IndexError:
+                payload = {
+                    "status": "error",
+                    "scenario": scenario,
+                    "implementation": "aioquic",
+                    "return_code": return_code,
+                    "stdout": stdout,
+                    "stderr": stderr,
+                    "note": "aioquic client emitted no output.",
+                }
 
         interval_samples = self._extract_interval_samples(payload)
         payload["scenario"] = scenario
         payload["implementation"] = "aioquic"
+        payload["client_result_file"] = str(client_result_file)
         payload["pds_metrics"] = {
             "loss_probe_applied": loss_probe_applied,
             "loss_probe_second": loss_burst_second if loss_probe_applied else None,

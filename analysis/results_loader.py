@@ -143,6 +143,7 @@ def extract_recovery_time(payload: dict | None) -> float | None:
 
 def ping_stats(path: Path | None) -> dict[str, float | int | None]:
     values = []
+    sequences = []
     if path and path.exists():
         with open(path, newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
@@ -150,12 +151,25 @@ def ping_stats(path: Path | None) -> dict[str, float | int | None]:
                 value = _as_float(row.get("rtt_ms"))
                 if value is not None:
                     values.append(value)
+                sequence = _as_float(row.get("seq"))
+                if sequence is not None:
+                    sequences.append(int(sequence))
+
+    ping_loss_ratio = None
+    if sequences:
+        unique_sequences = sorted(set(sequences))
+        expected = unique_sequences[-1] - unique_sequences[0] + 1
+        if expected > 0:
+            missing = max(expected - len(unique_sequences), 0)
+            ping_loss_ratio = missing / expected
 
     return {
         "ping_samples": len(values),
         "loaded_rtt_ms_avg": statistics.mean(values) if values else None,
         "loaded_rtt_ms_p95": percentile(values, 95),
         "loaded_rtt_ms_max": max(values) if values else None,
+        "loaded_rtt_ms_std": statistics.pstdev(values) if len(values) > 1 else None,
+        "ping_loss_ratio": ping_loss_ratio,
     }
 
 
@@ -191,6 +205,63 @@ def _effective_status(payload: dict | None, algorithm: str) -> str:
     return status
 
 
+def extract_sender_throughput_mbps(payload: dict | None, algorithm: str) -> float | None:
+    if not payload:
+        return None
+
+    if algorithm == "quic":
+        if _as_float(payload.get("bytes_sent")) is None:
+            return None
+        return _as_float(payload.get("throughput_mbps"))
+
+    sum_sent = payload.get("end", {}).get("sum_sent")
+    if isinstance(sum_sent, dict):
+        bps = _as_float(sum_sent.get("bits_per_second"))
+        return bps / 1_000_000.0 if bps is not None else None
+    return None
+
+
+def extract_goodput_mbps(payload: dict | None, algorithm: str) -> float | None:
+    if not payload:
+        return None
+
+    if algorithm == "quic":
+        server_metrics = payload.get("server_metrics")
+        if isinstance(server_metrics, dict):
+            return _as_float(server_metrics.get("throughput_mbps"))
+        return _as_float(payload.get("throughput_mbps"))
+
+    sum_received = payload.get("end", {}).get("sum_received")
+    if isinstance(sum_received, dict):
+        bps = _as_float(sum_received.get("bits_per_second"))
+        return bps / 1_000_000.0 if bps is not None else None
+    return None
+
+
+def extract_goodput_ratio(payload: dict | None, algorithm: str) -> float | None:
+    if not payload:
+        return None
+
+    if algorithm == "quic":
+        server_metrics = payload.get("server_metrics")
+        if not isinstance(server_metrics, dict):
+            return None
+        received = _as_float(server_metrics.get("bytes_received"))
+        sent = _as_float(payload.get("bytes_sent"))
+    else:
+        end = payload.get("end", {})
+        sum_sent = end.get("sum_sent")
+        sum_received = end.get("sum_received")
+        if not isinstance(sum_sent, dict) or not isinstance(sum_received, dict):
+            return None
+        sent = _as_float(sum_sent.get("bytes"))
+        received = _as_float(sum_received.get("bytes"))
+
+    if sent is None or sent <= 0 or received is None:
+        return None
+    return received / sent
+
+
 def build_rows(raw_root: Path, include_legacy: bool = False) -> list[dict]:
     rows = []
     for run in iter_runs(raw_root, include_legacy=include_legacy):
@@ -204,6 +275,11 @@ def build_rows(raw_root: Path, include_legacy: bool = False) -> list[dict]:
             "status": _effective_status(payload, run.algorithm),
             "is_legacy": run.run_id == "legacy",
             "throughput_mbps": extract_throughput_mbps(payload, run.algorithm),
+            "sender_throughput_mbps": extract_sender_throughput_mbps(
+                payload, run.algorithm
+            ),
+            "goodput_mbps": extract_goodput_mbps(payload, run.algorithm),
+            "goodput_ratio": extract_goodput_ratio(payload, run.algorithm),
             "recovery_time_s": extract_recovery_time(payload),
             "implementation": payload.get("implementation") if payload else None,
             "result_json": str(run.result_json),

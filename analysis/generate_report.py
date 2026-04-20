@@ -41,12 +41,12 @@ def build_markdown(raw_root: Path, results_dir: Path) -> str:
         "",
         "## Median Results",
         "",
-        "| Scenario | Algorithm | Runs | Throughput (Mbps) | Recovery (s) | Retrans Ratio | TCP RTT p95 (ms) | Loaded RTT p95 (ms) | Loaded RTT max (ms) | CWND max |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Scenario | Algorithm | Runs | Throughput (Mbps) | Goodput (Mbps) | Goodput Ratio | Recovery (s) | Retrans Ratio | TCP RTT p95 (ms) | Loaded RTT p95 (ms) | Loaded RTT max (ms) | Loaded Jitter (ms) | Ping Loss | CWND max |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 
     if medians_df.empty:
-        lines.append("| - | - | 0 | - | - | - | - | - | - | - |")
+        lines.append("| - | - | 0 | - | - | - | - | - | - | - | - | - | - | - |")
     else:
         for _, row in medians_df.sort_values(["scenario", "algorithm"]).iterrows():
             lines.append(
@@ -57,11 +57,15 @@ def build_markdown(raw_root: Path, results_dir: Path) -> str:
                         _format(row.get("algorithm")),
                         _format(row.get("run_count")),
                         _format(row.get("throughput_mbps")),
+                        _format(row.get("goodput_mbps")),
+                        _format(row.get("goodput_ratio")),
                         _format(row.get("recovery_time_s")),
                         _format(row.get("retransmission_ratio")),
                         _format(row.get("rtt_ms_p95")),
                         _format(row.get("loaded_rtt_ms_p95")),
                         _format(row.get("loaded_rtt_ms_max")),
+                        _format(row.get("loaded_rtt_ms_std")),
+                        _format(row.get("ping_loss_ratio")),
                         _format(row.get("cwnd_max")),
                     ]
                 )

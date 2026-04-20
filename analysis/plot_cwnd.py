@@ -77,6 +77,13 @@ def _run_color(index: int) -> str:
     return RUN_COLORS[index % len(RUN_COLORS)]
 
 
+def _run_sort_key(run_id: str) -> tuple[int, int | str]:
+    try:
+        return (0, int(run_id.rsplit("_", 1)[-1]))
+    except ValueError:
+        return (1, run_id)
+
+
 def _load_cwnd_runs(
     scenario: str,
     input_root: Path,
@@ -236,6 +243,74 @@ def plot_cwnd_comparison(
     return _save_figure(fig, output_path)
 
 
+def plot_cwnd_run_comparison(
+    scenario: str,
+    run_id: str,
+    input_root: Path,
+    output_root: Path,
+    algorithms: tuple[str, ...] = ("reno", "cubic", "bbr"),
+    include_legacy: bool = False,
+) -> Path | None:
+    """Create a low-noise CWND plot for one scenario/run pair."""
+    output_path = output_root / f"cwnd_{scenario}_{run_id}.png"
+    loaded = [
+        item
+        for item in _load_cwnd_runs(
+            scenario, input_root, algorithms, include_legacy=include_legacy
+        )
+        if item[1] == run_id
+    ]
+    if not loaded:
+        _remove_stale_plot(output_path)
+        return None
+
+    panel_algorithms = _algorithms_with_data(loaded, algorithms)
+    fig, axes = plt.subplots(
+        len(panel_algorithms),
+        1,
+        figsize=(12, 3.6 * len(panel_algorithms)),
+        sharex=True,
+        squeeze=False,
+    )
+
+    for axis, algorithm in zip(axes.ravel(), panel_algorithms):
+        panel_values: list[float] = []
+        algorithm_runs = [item for item in loaded if item[0] == algorithm]
+        for _, _, relative_time, cwnd in algorithm_runs:
+            series = _resample_cwnd(relative_time, cwnd)
+            if series.empty:
+                continue
+            panel_values.extend(series["cwnd"].tolist())
+            axis.plot(
+                series["time_s"],
+                series["cwnd"],
+                label=algorithm.upper(),
+                color=COLORS.get(algorithm, "#6b7280"),
+                linewidth=1.8,
+                alpha=0.9,
+            )
+
+        axis.set_ylabel(f"{algorithm.upper()}\nCWND")
+        axis.grid(True, alpha=0.3)
+        axis.margins(y=0.12)
+        _apply_readable_ylim(axis, panel_values)
+        axis.legend(
+            loc="upper left",
+            bbox_to_anchor=(1.01, 1.0),
+            borderaxespad=0.0,
+            fontsize="small",
+        )
+
+    axes.ravel()[-1].set_xlabel("Time (seconds)")
+    fig.suptitle(
+        f"CWND Evolution - {scenario} - {run_id} "
+        f"(one run, independent y-axes, {CWND_BIN_SECONDS:g}s active-flow bins)",
+        y=0.995,
+    )
+
+    return _save_figure(fig, output_path)
+
+
 def plot_cwnd_by_algorithm(
     scenario: str,
     input_root: Path,
@@ -295,6 +370,14 @@ def plot_all(
         {run.scenario for run in iter_runs(input_root, include_legacy=include_legacy)}
     )
     for scenario in scenarios:
+        scenario_run_ids = sorted(
+            {
+                run.run_id
+                for run in iter_runs(input_root, include_legacy=include_legacy)
+                if run.scenario == scenario and run.cwnd_csv
+            },
+            key=_run_sort_key,
+        )
         requested_plots = [
             plot_cwnd_comparison(
                 scenario=scenario,
@@ -330,6 +413,16 @@ def plot_all(
                 include_legacy=include_legacy,
             )
             for algorithm in ("reno", "cubic", "bbr")
+        )
+        requested_plots.extend(
+            plot_cwnd_run_comparison(
+                scenario=scenario,
+                run_id=run_id,
+                input_root=input_root,
+                output_root=output_root,
+                include_legacy=include_legacy,
+            )
+            for run_id in scenario_run_ids
         )
         outputs.extend(output for output in requested_plots if output is not None)
     return outputs

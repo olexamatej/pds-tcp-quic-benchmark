@@ -28,6 +28,7 @@ class TestRunner:
         scenarios: list[str] | None = None,
         algorithms: list[str] | None = None,
         ping_interval: float = 0.5,
+        payload_size_mib: int = 2048,
     ) -> None:
         self.duration = duration
         self.cooldown = cooldown
@@ -39,6 +40,10 @@ class TestRunner:
         self.algorithms = algorithms or ["reno", "cubic", "bbr"]
         self.ping_interval = ping_interval
         self.results_dir = Path("/app/results")
+        if payload_size_mib < 1:
+            raise ValueError("--payload-size-mib must be at least 1")
+        self.payload_file = self.results_dir / "payload" / "transfer_payload.bin"
+        self.payload_size_bytes = payload_size_mib * 1024 * 1024
         self.results_dir.mkdir(exist_ok=True)
 
     def _run_dir(self, scenario: str, algorithm: str, run_index: int) -> Path:
@@ -48,6 +53,23 @@ class TestRunner:
             / scenario
             / algorithm
             / f"run_{run_index}"
+        )
+
+    def _ensure_payload_file(self) -> None:
+        """Create a large sparse payload file used as the transfer source."""
+        self.payload_file.parent.mkdir(parents=True, exist_ok=True)
+        if (
+            self.payload_file.exists()
+            and self.payload_file.stat().st_size >= self.payload_size_bytes
+        ):
+            return
+
+        with open(self.payload_file, "wb") as handle:
+            handle.truncate(self.payload_size_bytes)
+
+        print(
+            "Prepared transfer payload: "
+            f"{self.payload_file} ({self.payload_size_bytes / 1024 / 1024:.0f} MiB sparse)"
         )
 
     @staticmethod
@@ -188,6 +210,8 @@ class TestRunner:
                 str(self.duration),
                 "-i",
                 "0.5",
+                "--file",
+                str(self.payload_file),
                 "--json",
             ],
             stdout=subprocess.PIPE,
@@ -317,6 +341,8 @@ class TestRunner:
             "loss_burst_second": self.loss_burst_second,
             "loss_burst_duration_s": self.loss_burst_duration,
             "ping_interval_s": self.ping_interval,
+            "payload_file": str(self.payload_file),
+            "payload_size_bytes": self.payload_size_bytes,
         }
         if extra:
             payload.update(extra)
@@ -328,6 +354,7 @@ class TestRunner:
         """Run all scenarios for TCP Reno/CUBIC/BBR and QUIC."""
         topology = TestTopology()
         quic = QUICRunner()
+        self._ensure_payload_file()
 
         try:
             client, server, router = topology.create()
@@ -366,6 +393,7 @@ class TestRunner:
                         enable_recovery_probe=self.enable_recovery_probe,
                         loss_burst_second=self.loss_burst_second,
                         loss_burst_duration=self.loss_burst_duration,
+                        payload_file=self.payload_file,
                     )
                     ping_samples = ping.save(quic_run_dir / "ping.csv")
                     quic_status = (
@@ -394,6 +422,8 @@ class TestRunner:
                                 "aioquic default unless external binary "
                                 "documents another mode"
                             ),
+                            "payload_file": str(self.payload_file),
+                            "payload_size_bytes": self.payload_size_bytes,
                         },
                     )
                     time.sleep(self.cooldown)
@@ -435,6 +465,15 @@ def parse_args() -> argparse.Namespace:
         default=0.5,
         help="Seconds between latency-under-load ping samples",
     )
+    parser.add_argument(
+        "--payload-size-mib",
+        type=int,
+        default=2048,
+        help=(
+            "Sparse payload file size used as transfer source. Keep it larger "
+            "than expected transferred bytes for final duration-based runs."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -450,5 +489,6 @@ if __name__ == "__main__":
         scenarios=[item.strip() for item in args.scenarios.split(",") if item.strip()],
         algorithms=[item.strip() for item in args.algorithms.split(",") if item.strip()],
         ping_interval=args.ping_interval,
+        payload_size_mib=args.payload_size_mib,
     )
     runner.run_all()

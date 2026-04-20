@@ -18,6 +18,8 @@ Expected behavior:
   - `/app/quic/aioquic_client.py`
 - aioquic results are stored in
   `results/raw/<scenario>/quic/run_<n>/result.json`.
+- The aioquic fallback reads from the same generated sparse payload file as the
+  TCP tests when `mininet/test_runner.py` passes `--payload-file`.
 - If the aioquic client does not emit complete JSON but the server records
   bytes, the run is marked `partial_ok` and throughput is taken from
   `server_metrics`.

@@ -9,6 +9,7 @@ under adverse network conditions in Mininet.
 - Scenarios: WiFi, Starlink-like RTT/jitter, Bufferbloat.
 - Automated runs for TCP Reno/CUBIC/BBR and QUIC.
 - Packet capture per scenario and algorithm.
+- Large sparse payload file used as the transfer source.
 - TCP CWND capture and plotting.
 - Recovery-time probe (short induced loss burst).
 - Latency-under-load capture with ping CSVs.
@@ -121,6 +122,7 @@ Generated artifacts are placed under `results/`. New runs use this layout:
 - `results/raw/<scenario>/<algorithm>/run_<n>/metadata.json`
 - `results/raw/<scenario>/<algorithm>/run_<n>/ping.csv`
 - `results/raw/<scenario>/<algorithm>/run_<n>/cwnd.csv` (TCP only)
+- `results/payload/transfer_payload.bin` (sparse generated transfer source)
 - `results/summary_runs.csv`
 - `results/summary_medians.csv`
 - `results/pcap_summary.json`
@@ -134,6 +136,29 @@ The analysis scripts can still read the older flat layout, but current
 summaries and plots use only `run_<n>` artifacts by default. Pass
 `--include-legacy` to the analysis scripts only when you intentionally want to
 compare old exploratory artifacts.
+
+## Transfer Payload
+
+Before tests start, the runner creates a sparse payload file at
+`results/payload/transfer_payload.bin`. The default apparent size is 2048 MiB,
+but because it is sparse it should consume very little real disk space.
+
+TCP `iperf3` reads from this file using `--file`, so TCP runs are not just
+anonymous generated traffic. The aioquic fallback also reads chunks from the
+same payload file and records the payload metadata in its client result.
+
+For the main benchmark, the payload should not finish before the configured
+duration. The experiment measures sustained behavior, recovery after an induced
+loss burst, CWND evolution, and latency under load. If the file finishes early,
+those time windows become uneven across algorithms. Use a smaller payload only
+for a quick visual demo of "a file was transferred".
+
+Override the size if needed:
+
+```bash
+docker compose exec -e PYTHONPATH=/app mininet \
+  python3 mininet/test_runner.py --duration 180 --runs 3 --payload-size-mib 1024
+```
 
 ## QUIC Runtime
 
