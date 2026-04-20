@@ -1,0 +1,500 @@
+{
+  "bufferbloat": {
+    "bbr": {
+      "run_1": {
+        "pcap_file": "results/raw/bufferbloat/bbr/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 290441,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 646,
+        "retransmission_ratio": 0.002224203883060587,
+        "rtt_ms_avg": 66.1066126788274,
+        "rtt_ms_p95": 84.759,
+        "rtt_ms_std": 125.84140232706687,
+        "rtt_sample_count": 71158
+      },
+      "run_2": {
+        "pcap_file": "results/raw/bufferbloat/bbr/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 290456,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 491,
+        "retransmission_ratio": 0.0016904453686616906,
+        "rtt_ms_avg": 66.52838313476452,
+        "rtt_ms_p95": 83.94600000000001,
+        "rtt_ms_std": 111.52987924496578,
+        "rtt_sample_count": 71176
+      },
+      "run_3": {
+        "pcap_file": "results/raw/bufferbloat/bbr/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 290679,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 605,
+        "retransmission_ratio": 0.002081333704877201,
+        "rtt_ms_avg": 67.53184958013874,
+        "rtt_ms_p95": 84.252,
+        "rtt_ms_std": 114.03636090070587,
+        "rtt_sample_count": 71214
+      }
+    },
+    "cubic": {
+      "run_1": {
+        "pcap_file": "results/raw/bufferbloat/cubic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 299851,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 63474,
+        "retransmission_ratio": 0.2116851369513525,
+        "rtt_ms_avg": 5929.186686636326,
+        "rtt_ms_p95": 8171.592000000001,
+        "rtt_ms_std": 2433.1789331485897,
+        "rtt_sample_count": 72510
+      },
+      "run_2": {
+        "pcap_file": "results/raw/bufferbloat/cubic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 291277,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 62222,
+        "retransmission_ratio": 0.2136179650298513,
+        "rtt_ms_avg": 5907.859308633125,
+        "rtt_ms_p95": 8187.493999999999,
+        "rtt_ms_std": 2411.920093015569,
+        "rtt_sample_count": 69743
+      },
+      "run_3": {
+        "pcap_file": "results/raw/bufferbloat/cubic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 300481,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 64112,
+        "retransmission_ratio": 0.2133645721360086,
+        "rtt_ms_avg": 5985.79215689081,
+        "rtt_ms_p95": 8144.3460000000005,
+        "rtt_ms_std": 2378.8365668737483,
+        "rtt_sample_count": 72662
+      }
+    },
+    "quic": {
+      "run_1": {
+        "pcap_file": "results/raw/bufferbloat/quic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 25826,
+        "quic_packets": 25826,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_2": {
+        "pcap_file": "results/raw/bufferbloat/quic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 28334,
+        "quic_packets": 28334,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_3": {
+        "pcap_file": "results/raw/bufferbloat/quic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 22904,
+        "quic_packets": 22904,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      }
+    },
+    "reno": {
+      "run_1": {
+        "pcap_file": "results/raw/bufferbloat/reno/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 197780,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 47676,
+        "retransmission_ratio": 0.24105571847507332,
+        "rtt_ms_avg": 7092.747200091939,
+        "rtt_ms_p95": 8797.284,
+        "rtt_ms_std": 1947.4882729062717,
+        "rtt_sample_count": 47858
+      },
+      "run_2": {
+        "pcap_file": "results/raw/bufferbloat/reno/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 196284,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 47732,
+        "retransmission_ratio": 0.24317825192068634,
+        "rtt_ms_avg": 6972.551964204485,
+        "rtt_ms_p95": 8814.546999999999,
+        "rtt_ms_std": 1976.5399231149045,
+        "rtt_sample_count": 47045
+      },
+      "run_3": {
+        "pcap_file": "results/raw/bufferbloat/reno/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 199798,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 48401,
+        "retransmission_ratio": 0.24224967216889057,
+        "rtt_ms_avg": 7071.701638643464,
+        "rtt_ms_p95": 8775.571,
+        "rtt_ms_std": 1917.2245809838976,
+        "rtt_sample_count": 48329
+      }
+    }
+  },
+  "starlink": {
+    "bbr": {
+      "run_1": {
+        "pcap_file": "results/raw/starlink/bbr/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 325605,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 12968,
+        "retransmission_ratio": 0.03982739822791419,
+        "rtt_ms_avg": 444.79857575030013,
+        "rtt_ms_p95": 1042.274,
+        "rtt_ms_std": 296.9955894393767,
+        "rtt_sample_count": 8330
+      },
+      "run_2": {
+        "pcap_file": "results/raw/starlink/bbr/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 284151,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 11673,
+        "retransmission_ratio": 0.04108027070114129,
+        "rtt_ms_avg": 450.672693145773,
+        "rtt_ms_p95": 1115.083,
+        "rtt_ms_std": 327.83180375477724,
+        "rtt_sample_count": 7251
+      },
+      "run_3": {
+        "pcap_file": "results/raw/starlink/bbr/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 356927,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 7213,
+        "retransmission_ratio": 0.020208614086353792,
+        "rtt_ms_avg": 460.4382125152999,
+        "rtt_ms_p95": 1047.986,
+        "rtt_ms_std": 282.243353266331,
+        "rtt_sample_count": 6536
+      }
+    },
+    "cubic": {
+      "run_1": {
+        "pcap_file": "results/raw/starlink/cubic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 17599,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 213,
+        "retransmission_ratio": 0.012102960395477015,
+        "rtt_ms_avg": 302.3891587967821,
+        "rtt_ms_p95": 374.3,
+        "rtt_ms_std": 302.7309851154756,
+        "rtt_sample_count": 2859
+      },
+      "run_2": {
+        "pcap_file": "results/raw/starlink/cubic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 20411,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 265,
+        "retransmission_ratio": 0.012983195335848317,
+        "rtt_ms_avg": 295.274016521197,
+        "rtt_ms_p95": 373.79400000000004,
+        "rtt_ms_std": 319.66028992187677,
+        "rtt_sample_count": 3208
+      },
+      "run_3": {
+        "pcap_file": "results/raw/starlink/cubic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 21707,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 121,
+        "retransmission_ratio": 0.005574238724835307,
+        "rtt_ms_avg": 299.00596188850966,
+        "rtt_ms_p95": 374.507,
+        "rtt_ms_std": 314.8269595743115,
+        "rtt_sample_count": 3516
+      }
+    },
+    "quic": {
+      "run_1": {
+        "pcap_file": "results/raw/starlink/quic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 594,
+        "quic_packets": 594,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_2": {
+        "pcap_file": "results/raw/starlink/quic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 503,
+        "quic_packets": 503,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_3": {
+        "pcap_file": "results/raw/starlink/quic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 608,
+        "quic_packets": 608,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      }
+    },
+    "reno": {
+      "run_1": {
+        "pcap_file": "results/raw/starlink/reno/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 9176,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 241,
+        "retransmission_ratio": 0.02626416739319965,
+        "rtt_ms_avg": 287.3932897371715,
+        "rtt_ms_p95": 375.473,
+        "rtt_ms_std": 318.73822688757633,
+        "rtt_sample_count": 1598
+      },
+      "run_2": {
+        "pcap_file": "results/raw/starlink/reno/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 11806,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 299,
+        "retransmission_ratio": 0.02532610537015077,
+        "rtt_ms_avg": 308.69331045406545,
+        "rtt_ms_p95": 375.507,
+        "rtt_ms_std": 222.04362033650565,
+        "rtt_sample_count": 1894
+      },
+      "run_3": {
+        "pcap_file": "results/raw/starlink/reno/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 7478,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 447,
+        "retransmission_ratio": 0.05977534100026745,
+        "rtt_ms_avg": 306.9341125,
+        "rtt_ms_p95": 375.532,
+        "rtt_ms_std": 381.17115857540676,
+        "rtt_sample_count": 1440
+      }
+    }
+  },
+  "wifi": {
+    "bbr": {
+      "run_1": {
+        "pcap_file": "results/raw/wifi/bbr/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 640658,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 6978,
+        "retransmission_ratio": 0.010891926737822676,
+        "rtt_ms_avg": 21.27642853969523,
+        "rtt_ms_p95": 44.469,
+        "rtt_ms_std": 91.29405772686782,
+        "rtt_sample_count": 45018
+      },
+      "run_2": {
+        "pcap_file": "results/raw/wifi/bbr/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 653808,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 7094,
+        "retransmission_ratio": 0.010850280204586055,
+        "rtt_ms_avg": 19.399405292921,
+        "rtt_ms_p95": 37.516,
+        "rtt_ms_std": 52.54712406266493,
+        "rtt_sample_count": 53581
+      },
+      "run_3": {
+        "pcap_file": "results/raw/wifi/bbr/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 664224,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 7071,
+        "retransmission_ratio": 0.010645505130799248,
+        "rtt_ms_avg": 19.718951158987085,
+        "rtt_ms_p95": 37.87,
+        "rtt_ms_std": 57.80936777345041,
+        "rtt_sample_count": 53193
+      }
+    },
+    "cubic": {
+      "run_1": {
+        "pcap_file": "results/raw/wifi/cubic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 97827,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 9127,
+        "retransmission_ratio": 0.09329735144694205,
+        "rtt_ms_avg": 11.823523300714097,
+        "rtt_ms_p95": 18.608,
+        "rtt_ms_std": 44.88666852541225,
+        "rtt_sample_count": 18905
+      },
+      "run_2": {
+        "pcap_file": "results/raw/wifi/cubic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 95452,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 26499,
+        "retransmission_ratio": 0.27761597452122533,
+        "rtt_ms_avg": 12.397892568223492,
+        "rtt_ms_p95": 19.465,
+        "rtt_ms_std": 27.24019709280059,
+        "rtt_sample_count": 18542
+      },
+      "run_3": {
+        "pcap_file": "results/raw/wifi/cubic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 100618,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 13835,
+        "retransmission_ratio": 0.13750024846448947,
+        "rtt_ms_avg": 11.774678484602918,
+        "rtt_ms_p95": 17.762,
+        "rtt_ms_std": 48.185658812442014,
+        "rtt_sample_count": 19744
+      }
+    },
+    "quic": {
+      "run_1": {
+        "pcap_file": "results/raw/wifi/quic/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 6441,
+        "quic_packets": 6441,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_2": {
+        "pcap_file": "results/raw/wifi/quic/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 5360,
+        "quic_packets": 5360,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      },
+      "run_3": {
+        "pcap_file": "results/raw/wifi/quic/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 0,
+        "udp_packets": 6012,
+        "quic_packets": 6012,
+        "retransmissions": 0,
+        "retransmission_ratio": null,
+        "rtt_ms_avg": null,
+        "rtt_ms_p95": null,
+        "rtt_ms_std": null,
+        "rtt_sample_count": 0
+      }
+    },
+    "reno": {
+      "run_1": {
+        "pcap_file": "results/raw/wifi/reno/run_1/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 111348,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 10300,
+        "retransmission_ratio": 0.09250278406437475,
+        "rtt_ms_avg": 11.885648190367625,
+        "rtt_ms_p95": 19.559,
+        "rtt_ms_std": 49.270668447639785,
+        "rtt_sample_count": 21054
+      },
+      "run_2": {
+        "pcap_file": "results/raw/wifi/reno/run_2/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 107825,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 14236,
+        "retransmission_ratio": 0.13202875028982147,
+        "rtt_ms_avg": 11.811684210526316,
+        "rtt_ms_p95": 21.548000000000002,
+        "rtt_ms_std": 50.052491350195375,
+        "rtt_sample_count": 20273
+      },
+      "run_3": {
+        "pcap_file": "results/raw/wifi/reno/run_3/capture.pcap",
+        "analysis_error": null,
+        "tcp_packets": 110982,
+        "udp_packets": 0,
+        "quic_packets": 0,
+        "retransmissions": 15862,
+        "retransmission_ratio": 0.14292407777837848,
+        "rtt_ms_avg": 11.900709900706511,
+        "rtt_ms_p95": 16.639,
+        "rtt_ms_std": 46.71609165801114,
+        "rtt_sample_count": 20948
+      }
+    }
+  }
+}

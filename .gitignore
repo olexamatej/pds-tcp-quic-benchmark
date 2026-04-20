@@ -3,4 +3,5 @@
 .env
 __pycache__/
 results/payload/
-results/
+results/raw
+results/validation
