@@ -11,9 +11,15 @@ from threading import Thread
 class CWNDMonitor:
     """Collect CWND snapshots for one destination IP."""
 
-    def __init__(self, host, dst_ip: str = "10.0.2.2") -> None:
+    def __init__(
+        self,
+        host,
+        dst_ip: str = "10.0.2.2",
+        min_bytes_sent: int = 1000,
+    ) -> None:
         self.host = host
         self.dst_ip = dst_ip
+        self.min_bytes_sent = min_bytes_sent
         self.data = []
         self.running = False
         self.thread = None
@@ -30,11 +36,13 @@ class CWNDMonitor:
             time.sleep(interval)
 
     def _parse(self, output: str) -> None:
+        timestamp = time.time()
+        candidates = []
         for line in output.splitlines():
             if "cwnd" not in line:
                 continue
 
-            values = {"timestamp": time.time()}
+            values = {"timestamp": timestamp}
             for item in line.split():
                 if ":" not in item:
                     continue
@@ -46,7 +54,37 @@ class CWNDMonitor:
                         values[key] = float(value)
                     except ValueError:
                         values[key] = value
-            self.data.append(values)
+            candidates.append(values)
+
+        if not candidates:
+            return
+
+        meaningful = [
+            row
+            for row in candidates
+            if self._as_float(row.get("bytes_sent")) is not None
+            and self._as_float(row.get("bytes_sent")) >= self.min_bytes_sent
+        ]
+        selected_pool = meaningful or ([] if len(candidates) > 1 else candidates)
+        if not selected_pool:
+            return
+
+        selected = max(
+            selected_pool,
+            key=lambda row: self._as_float(row.get("bytes_sent")) or 0.0,
+        ).copy()
+        selected["matched_sockets"] = len(candidates)
+        selected["filtered_aux_sockets"] = len(candidates) - 1
+        self.data.append(selected)
+
+    @staticmethod
+    def _as_float(value) -> float | None:
+        if value is None:
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
 
     def stop(self) -> None:
         self.running = False

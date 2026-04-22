@@ -1,4 +1,4 @@
-.PHONY: setup down validate test test-short quick test-final pcap aggregate plots graphs report notebooks docs clean
+.PHONY: setup down validate test test-long test-short quick test-final make-final pcap aggregate plots graphs report notebooks docs clean
 
 PCAP_JOBS ?= auto
 
@@ -13,6 +13,9 @@ validate:
 	docker compose exec -e PYTHONPATH=/app mininet python3 mininet/validate_scenarios.py
 
 test:
+	docker compose exec -e PYTHONPATH=/app mininet python3 mininet/test_runner.py --duration 180 --runs 1 --loss-burst-second 60 --replace-existing-runs
+
+test-long:
 	docker compose exec -e PYTHONPATH=/app mininet python3 mininet/test_runner.py
 
 test-short:
@@ -22,7 +25,12 @@ quick:
 	docker compose exec -e PYTHONPATH=/app mininet python3 mininet/test_runner.py --duration 60 --runs 1 --loss-burst-second 20
 
 test-final:
-	docker compose exec -e PYTHONPATH=/app mininet python3 mininet/test_runner.py --duration 180 --runs 3 --loss-burst-second 60
+	$(MAKE) test
+
+make-final:
+	$(MAKE) test
+	$(MAKE) graphs
+	docker compose exec -e PYTHONPATH=/app mininet python3 analysis/generate_report.py
 
 aggregate:
 	docker compose exec -e PYTHONPATH=/app mininet python3 analysis/aggregate_results.py
@@ -63,4 +71,4 @@ clean:
 	rm -rf results/raw results/plots results/validation results/payload
 	rm -f results/summary_runs.csv results/summary_medians.csv results/pcap_summary.json results/report_summary.md
 	mkdir -p results/raw results/plots results/validation results/payload
-	@echo "Experiment artifacts removed. Re-run with: make setup && make test-final && make graphs && make report"
+	@echo "Experiment artifacts removed. Re-run with: make setup && make test && make graphs && make report && make docs"

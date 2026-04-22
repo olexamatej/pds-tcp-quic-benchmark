@@ -22,6 +22,7 @@ class RunArtifacts:
     result_json: Path
     pcap: Path | None
     cwnd_csv: Path | None
+    quic_sender_state_csv: Path | None
     ping_csv: Path | None
     metadata_json: Path | None
 
@@ -61,6 +62,9 @@ def iter_runs(raw_root: Path, include_legacy: bool = False) -> list[RunArtifacts
                         result_json=result_json,
                         pcap=_optional(run_dir / "capture.pcap"),
                         cwnd_csv=_optional(run_dir / "cwnd.csv"),
+                        quic_sender_state_csv=_optional(
+                            run_dir / "quic_sender_state.csv"
+                        ),
                         ping_csv=_optional(run_dir / "ping.csv"),
                         metadata_json=_optional(run_dir / "metadata.json"),
                     )
@@ -80,6 +84,7 @@ def iter_runs(raw_root: Path, include_legacy: bool = False) -> list[RunArtifacts
                         result_json=result_json,
                         pcap=_optional(scenario_dir / f"{algorithm}.pcap"),
                         cwnd_csv=_optional(scenario_dir / f"{algorithm}_cwnd.csv"),
+                        quic_sender_state_csv=None,
                         ping_csv=_optional(scenario_dir / f"{algorithm}_ping.csv"),
                         metadata_json=None,
                     )
@@ -285,6 +290,9 @@ def build_rows(raw_root: Path, include_legacy: bool = False) -> list[dict]:
             "result_json": str(run.result_json),
             "pcap": str(run.pcap) if run.pcap else None,
             "cwnd_csv": str(run.cwnd_csv) if run.cwnd_csv else None,
+            "quic_sender_state_csv": (
+                str(run.quic_sender_state_csv) if run.quic_sender_state_csv else None
+            ),
             "ping_csv": str(run.ping_csv) if run.ping_csv else None,
         }
         if metadata:

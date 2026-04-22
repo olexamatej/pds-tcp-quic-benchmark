@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -29,6 +30,7 @@ class TestRunner:
         algorithms: list[str] | None = None,
         ping_interval: float = 0.5,
         payload_size_mib: int = 2048,
+        replace_existing_runs: bool = False,
     ) -> None:
         self.duration = duration
         self.cooldown = cooldown
@@ -36,10 +38,15 @@ class TestRunner:
         self.loss_burst_second = loss_burst_second
         self.loss_burst_duration = loss_burst_duration
         self.runs = runs
-        self.scenarios = scenarios or ["wifi", "starlink", "bufferbloat"]
-        self.algorithms = algorithms or ["reno", "cubic", "bbr"]
+        self.scenarios = (
+            scenarios if scenarios is not None else ["wifi", "starlink", "bufferbloat"]
+        )
+        self.algorithms = (
+            algorithms if algorithms is not None else ["reno", "cubic", "bbr"]
+        )
         self.ping_interval = ping_interval
         self.results_dir = Path("/app/results")
+        self.replace_existing_runs = replace_existing_runs
         if payload_size_mib < 1:
             raise ValueError("--payload-size-mib must be at least 1")
         self.payload_file = self.results_dir / "payload" / "transfer_payload.bin"
@@ -54,6 +61,31 @@ class TestRunner:
             / algorithm
             / f"run_{run_index}"
         )
+
+    def _clear_selected_run_dirs(self) -> None:
+        """Remove existing run_* directories for the selected scenario/algorithm cells."""
+        raw_root = self.results_dir / "raw"
+        if not raw_root.exists():
+            return
+
+        selected_algorithms = list(dict.fromkeys([*self.algorithms, "quic"]))
+        removed = []
+        for scenario in self.scenarios:
+            for algorithm in selected_algorithms:
+                algorithm_dir = raw_root / scenario / algorithm
+                if not algorithm_dir.exists():
+                    continue
+                for run_dir in sorted(algorithm_dir.glob("run_*")):
+                    if not run_dir.is_dir():
+                        continue
+                    shutil.rmtree(run_dir)
+                    removed.append(str(run_dir))
+
+        if removed:
+            print(
+                "Removed existing run directories before rerun: "
+                f"{len(removed)} entries"
+            )
 
     def _ensure_payload_file(self) -> None:
         """Create a large sparse payload file used as the transfer source."""
@@ -88,6 +120,16 @@ class TestRunner:
             available_cc = cls._available_congestion_controls(host)
 
         return available_cc
+
+    @staticmethod
+    def _configure_sender_qdisc(host, algorithm: str) -> str:
+        if algorithm == "bbr":
+            host.cmd("tc qdisc replace dev client-eth root fq >/tmp/pds_tc_client_eth.log 2>&1 || true")
+        else:
+            # Returning the veth to its default root qdisc keeps Reno / CUBIC runs
+            # comparable with earlier measurements.
+            host.cmd("tc qdisc del dev client-eth root >/tmp/pds_tc_client_eth.log 2>&1 || true")
+        return host.cmd("tc qdisc show dev client-eth").strip()
 
     @staticmethod
     def _extract_interval_samples(iperf_json: dict) -> list[dict[str, float]]:
@@ -183,6 +225,7 @@ class TestRunner:
             )
             return payload
 
+        self._configure_sender_qdisc(client, algorithm)
         client.cmd(f"sysctl -w net.ipv4.tcp_congestion_control={algorithm}")
         server.cmd("pkill iperf3; iperf3 -s -p 5201 -D")
         time.sleep(1)
@@ -337,6 +380,7 @@ class TestRunner:
             "qdisc_profile": topology.scenarios.get(scenario),
             "kernel": client.cmd("uname -a").strip(),
             "router_qdisc": router.cmd("tc -s qdisc show").strip(),
+            "client_qdisc": client.cmd("tc qdisc show dev client-eth").strip(),
             "loss_probe_enabled": self.enable_recovery_probe,
             "loss_burst_second": self.loss_burst_second,
             "loss_burst_duration_s": self.loss_burst_duration,
@@ -354,6 +398,8 @@ class TestRunner:
         """Run all scenarios for TCP Reno/CUBIC/BBR and QUIC."""
         topology = TestTopology()
         quic = QUICRunner()
+        if self.replace_existing_runs:
+            self._clear_selected_run_dirs()
         self._ensure_payload_file()
 
         try:
@@ -422,6 +468,9 @@ class TestRunner:
                                 "aioquic default unless external binary "
                                 "documents another mode"
                             ),
+                            "quic_sender_state_csv": str(
+                                quic_run_dir / "quic_sender_state.csv"
+                            ),
                             "payload_file": str(self.payload_file),
                             "payload_size_bytes": self.payload_size_bytes,
                         },
@@ -474,6 +523,14 @@ def parse_args() -> argparse.Namespace:
             "than expected transferred bytes for final duration-based runs."
         ),
     )
+    parser.add_argument(
+        "--replace-existing-runs",
+        action="store_true",
+        help=(
+            "Delete existing run_* directories for the selected scenario and "
+            "algorithm cells before executing the new run set."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -490,5 +547,6 @@ if __name__ == "__main__":
         algorithms=[item.strip() for item in args.algorithms.split(",") if item.strip()],
         ping_interval=args.ping_interval,
         payload_size_mib=args.payload_size_mib,
+        replace_existing_runs=args.replace_existing_runs,
     )
     runner.run_all()

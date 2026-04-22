@@ -26,10 +26,12 @@ def main() -> None:
             topology.apply_scenario(router, scenario)
             ping_output = client.cmd("ping -c 10 -i 0.2 10.0.2.2")
             qdisc_output = router.cmd("tc -s qdisc show")
+            client_qdisc = client.cmd("tc qdisc show dev client-eth")
             results["scenarios"][scenario] = {
                 "qdisc_profile": profile,
                 "ping_output": ping_output,
                 "qdisc_output": qdisc_output,
+                "client_qdisc": client_qdisc,
             }
             print(f"\n=== {scenario} ===")
             print(profile)

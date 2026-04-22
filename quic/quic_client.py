@@ -15,6 +15,14 @@ class QUICRunner:
         self.port = port
 
     @staticmethod
+    def _recommended_client_buffer_bytes(scenario: str) -> int:
+        return {
+            "wifi": 1 * 1024 * 1024,
+            "bufferbloat": 1 * 1024 * 1024,
+            "starlink": 8 * 1024 * 1024,
+        }.get(scenario, 4 * 1024 * 1024)
+
+    @staticmethod
     def _is_executable(host, path: str) -> bool:
         output = host.cmd(f"test -x {path} && echo OK || echo MISSING")
         return output.strip().endswith("OK")
@@ -181,7 +189,26 @@ class QUICRunner:
         loss_burst_duration: float,
         payload_file: Path | None,
     ) -> dict:
+        run_dir = result_file.parent
         client_result_file = result_file.with_name("client_result.json")
+        sender_state_file = result_file.with_name("quic_sender_state.csv")
+        client_debug_log = run_dir / "client_debug.log"
+        server_log_file = run_dir / "server.log"
+        tmp_client_debug_log = "/tmp/pds_quic_debug.log"
+        max_buffered_bytes = self._recommended_client_buffer_bytes(scenario)
+
+        for path in (
+            result_file,
+            client_result_file,
+            server_result_file,
+            sender_state_file,
+            client_debug_log,
+            server_log_file,
+        ):
+            path.unlink(missing_ok=True)
+
+        client.cmd(f"rm -f {tmp_client_debug_log}")
+        server.cmd("rm -f /tmp/pds_aioquic_server.log")
         server.cmd("pkill -f aioquic_server.py || true")
         server.cmd(
             "python3 /app/quic/aioquic_server.py "
@@ -210,6 +237,12 @@ class QUICRunner:
             "0.5",
             "--out",
             str(client_result_file),
+            "--state-out",
+            str(sender_state_file),
+            "--debug-log",
+            tmp_client_debug_log,
+            "--max-buffered-bytes",
+            str(max_buffered_bytes),
         ]
         if payload_file is not None:
             client_command.extend(["--payload-file", str(payload_file)])
@@ -244,6 +277,14 @@ class QUICRunner:
         router.cmd("pkill tcpdump")
         server.cmd("pkill -TERM -f aioquic_server.py || true")
         time.sleep(1)
+        client.cmd(
+            f"test -f {tmp_client_debug_log} && cp {tmp_client_debug_log} "
+            f"{client_debug_log} || true"
+        )
+        server.cmd(
+            "test -f /tmp/pds_aioquic_server.log && cp /tmp/pds_aioquic_server.log "
+            f"{server_log_file} || true"
+        )
 
         payload = None
         if client_result_file.exists():
@@ -280,7 +321,11 @@ class QUICRunner:
         interval_samples = self._extract_interval_samples(payload)
         payload["scenario"] = scenario
         payload["implementation"] = "aioquic"
+        payload["return_code"] = return_code
         payload["client_result_file"] = str(client_result_file)
+        payload["quic_sender_state_file"] = str(sender_state_file)
+        payload["client_debug_log"] = str(client_debug_log)
+        payload["server_log_file"] = str(server_log_file)
         payload["pds_metrics"] = {
             "loss_probe_applied": loss_probe_applied,
             "loss_probe_second": loss_burst_second if loss_probe_applied else None,
@@ -293,6 +338,7 @@ class QUICRunner:
             if loss_probe_applied
             else None,
             "interval_count": len(interval_samples),
+            "client_max_buffered_bytes": max_buffered_bytes,
             "quic_cc_mode": "aioquic default (document as QUIC stack limitation)",
         }
 
@@ -323,6 +369,9 @@ class QUICRunner:
                 )
                 payload["throughput_mbps"] = server_payload.get("throughput_mbps")
                 payload["handshake_time_s"] = server_payload.get("handshake_time_s")
+
+        if return_code not in (None, 0):
+            payload["dmesg_tail"] = client.cmd("dmesg | tail -20")
 
         with open(result_file, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2)

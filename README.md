@@ -10,7 +10,8 @@ under adverse network conditions in Mininet.
 - Automated runs for TCP Reno/CUBIC/BBR and QUIC.
 - Packet capture per scenario and algorithm.
 - Large sparse payload file used as the transfer source.
-- TCP CWND capture and plotting.
+- TCP CWND capture and plotting in segments.
+- QUIC sender-state capture for the aioquic fallback path.
 - Recovery-time probe (short induced loss burst).
 - Latency-under-load capture with ping CSVs.
 - Run-id based result folders for repeated experiments.
@@ -28,8 +29,8 @@ under adverse network conditions in Mininet.
 - `quic/aioquic_client.py`: fallback QUIC throughput client.
 - `quic/aioquic_server.py`: fallback QUIC sink server.
 - `analysis/aggregate_results.py`: creates run and median CSV summaries.
-- `analysis/plot_results.py`: creates throughput/recovery/latency plots.
-- `analysis/plot_cwnd.py`: generates CWND comparison plots.
+- `analysis/plot_results.py`: creates summary bars and scenario timeline plots.
+- `analysis/plot_cwnd.py`: generates TCP CWND and QUIC sender-state plots.
 - `analysis/analyze_pcap.py`: extracts pcap-level metrics via tshark.
 - `analysis/generate_report.py`: generates summary markdown from results.
 
@@ -52,6 +53,16 @@ make setup
 make test
 ```
 
+`make test` is the canonical paper-grade workflow: one fresh 180 s run per
+scenario/algorithm cell, with the loss burst at 60 s and existing `run_*`
+directories for the selected cells replaced first.
+
+For the older exploratory 600 s workflow:
+
+```bash
+make test-long
+```
+
 For a fast smoke test:
 
 ```bash
@@ -64,11 +75,13 @@ For a quicker measurement run that still includes the recovery probe:
 make quick
 ```
 
-For repeated final measurements:
+For one fresh run that also rebuilds graphs and the markdown summary:
 
 ```bash
-make test-final
+make make-final
 ```
+
+`make test-final` remains as a compatibility alias for `make test`.
 
 ### 3. Validate scenario emulation
 
@@ -121,12 +134,15 @@ Generated artifacts are placed under `results/`. New runs use this layout:
 - `results/raw/<scenario>/<algorithm>/run_<n>/capture.pcap`
 - `results/raw/<scenario>/<algorithm>/run_<n>/metadata.json`
 - `results/raw/<scenario>/<algorithm>/run_<n>/ping.csv`
-- `results/raw/<scenario>/<algorithm>/run_<n>/cwnd.csv` (TCP only)
+- `results/raw/<scenario>/<algorithm>/run_<n>/cwnd.csv` (TCP only, segments)
+- `results/raw/<scenario>/quic/run_<n>/quic_sender_state.csv` (aioquic only)
 - `results/payload/transfer_payload.bin` (sparse generated transfer source)
 - `results/summary_runs.csv`
 - `results/summary_medians.csv`
 - `results/pcap_summary.json`
-- `results/plots/cwnd_<scenario>.png`
+- `results/plots/cwnd_<scenario>_run_<n>.png`
+- `results/plots/quic_sender_state_<scenario>_run_<n>.png`
+- `results/plots/scenario_timeline_<scenario>_run_<n>.png`
 - `results/plots/throughput_median.png`
 - `results/plots/recovery_time_median.png`
 - `results/plots/latency_under_load_p95.png`
@@ -157,7 +173,7 @@ Override the size if needed:
 
 ```bash
 docker compose exec -e PYTHONPATH=/app mininet \
-  python3 mininet/test_runner.py --duration 180 --runs 3 --payload-size-mib 1024
+  python3 mininet/test_runner.py --duration 180 --runs 1 --loss-burst-second 60 --replace-existing-runs --payload-size-mib 1024
 ```
 
 ## QUIC Runtime
@@ -171,6 +187,11 @@ If they are missing, the runner falls back to the included aioquic client/server
 so QUIC results are still generated inside the same Mininet path. Document the
 active QUIC congestion-control mode in the report; aioquic fallback should be
 treated as a QUIC stack comparison, not a like-for-like CUBIC/BBR CC match.
+
+When aioquic fallback is active, the client also records `quic_sender_state.csv`
+with its internal congestion window and bytes-in-flight time series. These are
+useful for QUIC-specific sender-state plots, but they are not directly
+interchangeable with Linux TCP CWND from `ss`.
 
 If the aioquic client does not emit complete JSON but the server records bytes,
 the run is reported as `partial_ok` and throughput is taken from
