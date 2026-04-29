@@ -370,7 +370,7 @@ async def run_client(args: argparse.Namespace) -> dict:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run aioquic throughput client")
-    parser.add_argument("--host", default="10.0.2.2")
+    parser.add_argument("--host", default="10.67.2.2")
     parser.add_argument("--port", type=int, default=4433)
     parser.add_argument("--duration", type=float, default=60.0)
     parser.add_argument("--interval", type=float, default=0.5)

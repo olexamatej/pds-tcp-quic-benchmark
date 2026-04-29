@@ -8,40 +8,35 @@ The current data comes from the run-id layout:
 results/raw/<scenario>/<algorithm>/run_<n>/
 ```
 
-Legacy flat artifacts such as `results/raw/wifi/cubic.json` are ignored unless
-an analysis command is explicitly run with `--include-legacy`.
-
 Current run set:
 
 - Scenarios: `wifi`, `starlink`, `bufferbloat`
 - Algorithms: `reno`, `cubic`, `bbr`, `quic`
 - Runs per scenario/algorithm: 3
 - TCP traffic source: `iperf3`
-- QUIC traffic source: aioquic fallback
+- QUIC traffic source: aioquic
 - TCP pcap analysis: `tshark`
 - Loaded latency: parallel `ping`
 - TCP CWND: sampled from `ss`
 
 Important QUIC caveat:
 
-- QUIC rows are `partial_ok` in this result set. The aioquic server measured
-  received bytes and throughput, but the client did not always produce complete
-  JSON in the older run.
-- QUIC therefore has usable throughput/goodput and loaded-ping latency, but no
-  TCP RTT, TCP retransmission, TCP CWND, or recovery-time bars in these graphs.
+- QUIC results come from the aioquic client and server.
+- QUIC has throughput/goodput and loaded-ping latency, but no TCP RTT,
+  TCP retransmission, or TCP CWND metrics.
 - aioquic's congestion-control behavior is not a like-for-like Reno/CUBIC/BBR
-  kernel TCP comparison. Document it as a QUIC-stack fallback measurement.
+  kernel TCP comparison. Document it as a QUIC-stack measurement.
 
 ## Metric Coverage
 
 | Section | Metric | Current status | How it is measured | Caveat |
 |---|---|---|---|---|
 | 20.1 | Throughput | Yes | Receiver-side Mbps from `iperf3` for TCP and server-side Mbps from aioquic for QUIC | This is application receiver throughput, so it is very close to goodput in this setup |
-| 20.2 | Goodput | Yes | `goodput_mbps` from receiver bytes; `goodput_ratio` from received bytes / sent bytes where both sides are available | QUIC goodput ratio is missing in the old `partial_ok` rows because client sent-byte JSON was incomplete |
+| 20.2 | Goodput | Yes | `goodput_mbps` from receiver bytes; `goodput_ratio` from received bytes / sent bytes where both sides are available | QUIC goodput ratio may be missing when client sent-byte JSON is incomplete |
 | 20.3 | RTT / latency | Yes | Loaded RTT from parallel ping; TCP ACK RTT from `tcp.analysis.ack_rtt` in pcaps | QUIC encrypted UDP traffic does not expose TCP ACK RTT |
 | 20.4 | Packet loss | Partial | TCP retransmission ratio from pcap plus ICMP ping loss during transfer | This is not exact link-layer packet loss; QUIC loss is not decoded |
 | 20.5 | Jitter | Yes | Standard deviation of loaded ping RTT and standard deviation of TCP ACK RTT | Standard deviation is a practical jitter proxy, not RFC RTP inter-arrival jitter |
-| 20.6 | Recovery time | Partial | Time after the induced loss burst until interval throughput returns to 90 percent of pre-burst baseline | Works for TCP iperf interval data; absent for current QUIC partial rows |
+| 20.6 | Recovery time | Partial | Time after the induced loss burst until interval throughput returns to 90 percent of pre-burst baseline | Works for TCP iperf interval data; absent for current QUIC rows |
 | 20.7 | Fairness | No | Not currently measured | Needs simultaneous multi-flow tests and Jain's fairness index |
 
 Short answer: the implementation now measures throughput, goodput, latency,
@@ -56,7 +51,7 @@ multi-flow fairness experiment is added.
 | Reproducible topology with documented parameters | Done | Mininet topology plus scripted `tc netem` scenarios |
 | Throughput, latency, packet loss measured together | Mostly done | Throughput/goodput, ping latency, ping loss, and TCP retransmission ratio are recorded together |
 | Compare CUBIC, another TCP CC, and QUIC in all scenarios | Done | Current set compares Reno, CUBIC, BBR, and aioquic QUIC |
-| Use medians over repeated runs | Done, but with 3 runs | The plan recommended at least 5 runs; current `test-final` uses 3 |
+| Use medians over repeated runs | Done, but with 3 runs | The plan recommended at least 5 runs; current `make test` uses 3 |
 | Recovery after induced packet loss | Partial | TCP recovery is measured automatically; QUIC recovery is missing in current partial rows |
 | Wireshark/pcap analysis | Partial | pcaps are captured and tshark extracts TCP RTT/retransmits; QUIC internals remain mostly encrypted |
 | Ping-under-load bufferbloat graph | Done | The latency-under-load graphs are the strongest bufferbloat evidence |

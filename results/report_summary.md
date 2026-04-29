@@ -5,9 +5,7 @@ interactive inspection and the PNG files in `results/plots` for report-ready
 figures.
 
 The current-run table uses completed run artifacts only and excludes skipped or
-failed runs. QUIC rows marked `partial_ok` mean the client did not emit a
-complete JSON result, but the server-side QUIC receiver recorded bytes and
-throughput.
+failed runs.
 
 ## Current Run Results
 
@@ -57,8 +55,6 @@ throughput.
 - QUIC sender-state plots use aioquic internal congestion window and
   bytes-in-flight metrics and are not directly interchangeable with TCP
   CWND figures.
-- Explain QUIC congestion-control mode explicitly; aioquic fallback is
-  not a like-for-like CUBIC/BBR comparison.
 - If BBR is missing from the results table, it was unavailable in the
   current kernel and must not be claimed as a current-run result.
 - For bufferbloat, prefer end-to-end RTT under load and the time-series

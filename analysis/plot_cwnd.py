@@ -124,12 +124,11 @@ def _load_tcp_cwnd_runs(
     scenario: str,
     input_root: Path,
     algorithms: tuple[str, ...],
-    include_legacy: bool,
 ) -> list[tuple[str, str, pd.DataFrame]]:
     loaded: list[tuple[str, str, pd.DataFrame]] = []
     runs = [
         run
-        for run in iter_runs(input_root, include_legacy=include_legacy)
+        for run in iter_runs(input_root)
         if run.scenario == scenario and run.algorithm in algorithms and run.cwnd_csv
     ]
 
@@ -148,9 +147,8 @@ def _load_quic_sender_state(
     scenario: str,
     run_id: str,
     input_root: Path,
-    include_legacy: bool,
 ) -> pd.DataFrame:
-    for run in iter_runs(input_root, include_legacy=include_legacy):
+    for run in iter_runs(input_root):
         if (
             run.scenario == scenario
             and run.algorithm == "quic"
@@ -223,8 +221,8 @@ def _cropped_title_suffix(display_xmax: float | None, full_duration: float | Non
     return f", first {display_xmax:g}s of {full_duration:g}s run"
 
 
-def _run_duration_seconds(scenario: str, run_id: str, input_root: Path, include_legacy: bool) -> float | None:
-    for run in iter_runs(input_root, include_legacy=include_legacy):
+def _run_duration_seconds(scenario: str, run_id: str, input_root: Path) -> float | None:
+    for run in iter_runs(input_root):
         if run.scenario != scenario or run.run_id != run_id:
             continue
 
@@ -252,26 +250,18 @@ def plot_tcp_cwnd_run(
     input_root: Path,
     output_root: Path,
     algorithms: tuple[str, ...] = ("reno", "cubic", "bbr"),
-    include_legacy: bool = False,
 ) -> Path | None:
     output_path = output_root / f"cwnd_{scenario}_{run_id}.png"
     loaded = [
         item
-        for item in _load_tcp_cwnd_runs(
-            scenario, input_root, algorithms, include_legacy=include_legacy
-        )
+        for item in _load_tcp_cwnd_runs(scenario, input_root, algorithms)
         if item[1] == run_id
     ]
     if not loaded:
         _remove_stale_plot(output_path)
         return None
 
-    full_duration = _run_duration_seconds(
-        scenario,
-        run_id,
-        input_root,
-        include_legacy=include_legacy,
-    )
+    full_duration = _run_duration_seconds(scenario, run_id, input_root)
     panel_algorithms = [algorithm for algorithm in algorithms if any(item[0] == algorithm for item in loaded)]
     fig, axes = plt.subplots(
         len(panel_algorithms),
@@ -324,12 +314,9 @@ def plot_quic_sender_state_run(
     run_id: str,
     input_root: Path,
     output_root: Path,
-    include_legacy: bool = False,
 ) -> Path | None:
     output_path = output_root / f"quic_sender_state_{scenario}_{run_id}.png"
-    data = _load_quic_sender_state(
-        scenario, run_id, input_root, include_legacy=include_legacy
-    )
+    data = _load_quic_sender_state(scenario, run_id, input_root)
     if data.empty:
         _remove_stale_plot(output_path)
         return None
@@ -426,13 +413,12 @@ def plot_quic_sender_state_run(
 def plot_all(
     input_root: Path,
     output_root: Path,
-    include_legacy: bool = False,
 ) -> list[Path]:
     outputs: list[Path] = []
     if not input_root.exists():
         return outputs
 
-    runs = iter_runs(input_root, include_legacy=include_legacy)
+    runs = iter_runs(input_root)
     scenarios = sorted({run.scenario for run in runs})
 
     for scenario in scenarios:
@@ -472,7 +458,6 @@ def plot_all(
                 run_id=run_id,
                 input_root=input_root,
                 output_root=output_root,
-                include_legacy=include_legacy,
             )
             if generated is not None:
                 outputs.append(generated)
@@ -483,7 +468,6 @@ def plot_all(
                 run_id=run_id,
                 input_root=input_root,
                 output_root=output_root,
-                include_legacy=include_legacy,
             )
             if generated is not None:
                 outputs.append(generated)
@@ -495,11 +479,6 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate TCP CWND and QUIC sender-state charts")
     parser.add_argument("--input-root", default="results/raw", help="Raw results directory")
     parser.add_argument("--output-root", default="results/plots", help="Output plot directory")
-    parser.add_argument(
-        "--include-legacy",
-        action="store_true",
-        help="Include old flat CWND CSV artifacts in plots",
-    )
     return parser.parse_args()
 
 
@@ -508,7 +487,6 @@ if __name__ == "__main__":
     generated = plot_all(
         Path(arguments.input_root),
         Path(arguments.output_root),
-        include_legacy=arguments.include_legacy,
     )
     if not generated:
         print("No TCP CWND or QUIC sender-state plots generated.")

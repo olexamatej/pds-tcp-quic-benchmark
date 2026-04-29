@@ -2,16 +2,67 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{amsmath}
+\usepackage{float}
 \usepackage{graphicx}
 \usepackage[section]{placeins}
 \usepackage{url}
+\usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{7}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.88}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt plus 1pt minus 1pt}
+\setlength{\belowcaptionskip}{0pt}
 
 \graphicspath{{../results/plots/}{./}}
 
-\newcommand{\figurenotes}[3]{%
+\makeatletter
+\newcommand{\DeclareSectionRef}[2]{%
+\expandafter\def\csname pds@section@#1\endcsname{#2}%
+}
+\newcommand{\DeclareSubsectionRef}[2]{%
+\expandafter\def\csname pds@subsection@#1\endcsname{#2}%
+}
+\newcommand{\PDSSectionLink}[1]{%
+\hyperref[#1]{Section~\ref*{#1}}%
+}
+\newcommand{\PDSSubsectionLink}[1]{%
+\hyperref[#1]{Section~\ref*{#1}}%
+}
+\newcommand{\Section}[1]{%
+\expandafter\PDSSectionLink\expandafter{\csname pds@section@#1\endcsname}%
+}
+\newcommand{\InlineSubsectionRef}[1]{%
+\expandafter\PDSSubsectionLink\expandafter{\csname pds@subsection@#1\endcsname}%
+}
+\makeatother
+
+\let\PaperSubsection\subsection
+\newcommand{\EnableInlineSubsectionRefs}{%
+\renewcommand{\subsection}[1]{\InlineSubsectionRef{##1}}%
+}
+\newcommand{\DisableInlineSubsectionRefs}{%
+\let\subsection\PaperSubsection
+}
+
+\DeclareSectionRef{Experimental Setup}{sec:experimental-setup}
+\DeclareSubsectionRef{Reno}{subsec:reno}
+\DeclareSubsectionRef{CUBIC}{subsec:cubic}
+\DeclareSubsectionRef{BBR}{subsec:bbr}
+\DeclareSubsectionRef{QUIC}{subsec:quic}
+
+\newcommand{\figurenotes}[1]{%
 \vspace{0.3em}
-{\footnotesize\textit{Setup:} #1; \textit{Data:} #2; \textit{Takeaway:} #3\par}%
+{\footnotesize\textit{Data:} #1\par}%
 }
 
 \newcommand{\plotfigure}[7]{%
@@ -27,133 +78,102 @@
 
 \begin{document}
 
-\title{Comparative Evaluation of TCP Congestion Control and QUIC in Adverse Networks}
-\titlerunning{TCP Congestion Control and QUIC}
+\title{Analysis of Transport Protocols and Congestion Control Algorithms}
 \author{Matej Olexa}
 \authorrunning{Matej Olexa}
-\institute{PDS Project Report}
+\institute{PDS 2026 Project Report}
 
 \maketitle
 
-\begin{abstract}
-Congestion control should be judged under adverse paths where loss, delay, and
-queueing all matter at the same time. This report compares TCP Reno, TCP
-CUBIC, Linux BBR, and a QUIC fallback implementation in a reproducible Mininet
-testbed with Wi-Fi, Starlink-like, and bufferbloat scenarios. The current
-dataset contains one 180\,s run per scenario/algorithm cell with synchronized
-throughput, ping-under-load, pcap, and TCP congestion-window measurements. BBR
-is the strongest TCP algorithm in the Wi-Fi and Starlink-like paths, reaching
-46.265\,Mbps and 40.442\,Mbps respectively, while Reno and CUBIC stay below
-3.5\,Mbps and 0.8\,Mbps. In the bufferbloat scenario, all algorithms reach
-roughly 9\,Mbps, but loaded RTT p95 rises to 8151--8837\,ms for CUBIC and Reno
-while BBR stays at 104\,ms. The QUIC rows were produced by the aioquic fallback
-path and therefore should be interpreted as transport-stack behavior on the
-same path, not as a strict like-for-like congestion-controller benchmark
-against Linux TCP.
-
-\keywords{TCP \and QUIC \and Congestion Control \and Mininet \and Bufferbloat}
-\end{abstract}
-
 \section{Introduction}
-Throughput alone is an incomplete answer to the congestion-control problem.
-Lossy Wi-Fi-like paths, high-bandwidth-delay-product links, and deep queues can
-all deliver very different user-visible outcomes even when application
-throughput looks acceptable. The goal of this project is therefore to compare
-transport behavior across three intentionally adverse scenarios rather than on a
-single ``average'' path.
 
-The report answers four practical questions. First, how badly do classical
-loss-based TCP algorithms degrade when random loss is not caused by congestion?
-Second, which algorithm is able to utilize a long-RTT Starlink-like path?
-Third, does high throughput still represent good behavior in a bufferbloated
-network? Fourth, how does the current QUIC implementation behave on the same
-path when compared at the transport-stack level with TCP?
+\EnableInlineSubsectionRefs
+This report presents a PDS course project at the Brno University of Technology. The assignment was to implement a simple topology made out of a client, server, and router (\Section{Experimental Setup}), compare TCP congestion control algorithms (Reno~(\subsection{Reno}), CUBIC~(\subsection{CUBIC}), BBR~(\subsection{BBR})) and QUIC~(\subsection{QUIC}) in three network scenarios, and evaluate how well each transport performs in terms of throughput and latency under load. The measurement workflow and runtime parameters are documented in (\hyperref[sec:experimental-setup]{Section~\ref*{sec:experimental-setup}}), the cross-scenario comparison is summarized in (\hyperref[sec:cross-scenario]{Section~\ref*{sec:cross-scenario}}), the loss recovery probe is discussed in (\hyperref[sec:recovery-after-short-loss]{Section~\ref*{sec:recovery-after-short-loss}}), per-scenario results are broken down in (\hyperref[sec:scenario-analysis]{Section~\ref*{sec:scenario-analysis}}), and the TCP vs. QUIC comparison, practical recommendations, and known limitations are covered in (\hyperref[sec:tcp-versus-quic]{Section~\ref*{sec:tcp-versus-quic}}), (\hyperref[sec:proposed-optimizations]{Section~\ref*{sec:proposed-optimizations}}), and (\hyperref[sec:limitations]{Section~\ref*{sec:limitations}}).
+\DisableInlineSubsectionRefs
 
-The strongest result in the current run is not that BBR is usually faster; it
-is that bufferbloat must be read as a latency problem rather than a throughput
-problem. Reno, CUBIC, and BBR all approach the 10\,Mbit/s bottleneck rate in
-that scenario, but they do so with radically different queueing delay.
 
-\section{Background}
-\subsection{TCP Reno and CUBIC}
+\section{Theory and Background}
+\subsection{TCP Reno}\label{subsec:reno}
 TCP Reno is the classical loss-based controller built around additive increase,
 multiplicative decrease, retransmission, and timeout-driven recovery
-\cite{rfc5681,rfc9293}. Its behavior is simple and robust, but it treats loss
+\cite{rfc5681,rfc9293,tcp-cc-performance}. Its behavior is simple and robust, but it treats loss
 as a primary signal of congestion. On paths where loss is partly random rather
 than congestion-induced, Reno reduces its congestion window too aggressively
 and can underutilize the link.
 
-CUBIC is the default Linux TCP congestion controller and replaces Reno's linear
-growth with a cubic function of time since the last congestion event
-\cite{rfc9438}. This design improves utilization on high-bandwidth,
+\subsection{Cubic}\label{subsec:cubic}
+CUBIC is the default Linux TCP congestion controller \cite{linux-tcp-default} and replaces Reno's linear
+growth with a cubic function of time since the last congestion event \cite{rfc9438}.
+This design improves utilization on high-bandwidth,
 high-latency paths because the window can grow more quickly once the flow moves
 away from the last operating point. However, CUBIC is still fundamentally
 loss-sensitive, so it can also misread non-congestion loss and can build deep
-queues when the bottleneck buffer is large.
+queues when the bottleneck buffer is large. 
 
-\begin{equation}
-W = C(t - K)^3 + W_{\max}
-\end{equation}
-
-\subsection{BBR}
-BBR takes a different approach. Instead of using packet loss as its primary
-signal, it continuously estimates bottleneck bandwidth and minimum RTT, then
-tries to send at a rate that matches the path model \cite{bbr}. In practice,
+\subsection{BBR}\label{subsec:bbr}
+BBR differs from Reno and CUBIC because it does not treat packet loss as its
+primary congestion signal. Instead, it continuously estimates bottleneck
+bandwidth and minimum RTT, then tries to send at a rate that matches that path
+model \cite{bbr}. In practice,
 this should help on exactly the two path types that are most problematic for
 loss-based controllers in this assignment: lossy paths where loss does not mean
 congestion, and deep-buffer paths where queue growth can dominate latency even
 when throughput stays high.
 
-\subsection{QUIC}
-QUIC is a secure, multiplexed, reliable transport protocol carried over UDP
-\cite{rfc9000,rfc9002}. It integrates cryptographic handshake state and
-stream-level transport features into the protocol instead of relying on a TCP +
-TLS split. In this project, QUIC is currently exercised through the aioquic
-fallback path \cite{aioquic} rather than through an external QUIC binary with a
-matched congestion-control stack. For that reason, the QUIC results should be
-read as current user-space transport behavior on the same Mininet path, not as
-a strict controller-only benchmark against Linux Reno, CUBIC, or BBR.
+\subsection{QUIC}\label{subsec:quic}
+QUIC is a modern secure transport protocol over UDP that integrates transport
+functionality with TLS-based security and is commonly used by HTTP/3
+~\cite{rfc9000,rfc9002}. In this project, QUIC is implemented using the
+aioquic library~\cite{aioquic}. This means the QUIC results reflect the
+behavior of the aioquic-based stack in this testbed, not a generic property of
+all QUIC implementations \cite{kutter-jaeger}.
 
-\section{Experimental Setup}
+\section{Experimental Setup}\label{sec:experimental-setup}
+
 \subsection{Topology}
-The experiments use a single-bottleneck Mininet topology \cite{mininet}:
+The experiments use a simple topology \cite{mininet}:
 
 \begin{center}
-\texttt{client 10.0.1.2/24 -- router -- server 10.0.2.2/24}
+\texttt{client 10.67.1.2/24 -- router -- server 10.67.2.2/24}
 \end{center}
 
-The router exposes the two subnets and has IPv4 forwarding enabled. Scenario
-profiles are applied on both router interfaces using \texttt{tc netem}, so
-traffic in both directions experiences the configured delay, jitter, loss, and
-rate limits. This topology is intentionally simple: it isolates the effect of
-the bottleneck path and makes per-scenario comparison easier to interpret.
 
-\begin{figure}[tbp]
+The router connects the two subnets and has IPv4 forwarding enabled. Scenario profiles (described in Section~\ref{subsec:scenario-profiles}) are applied on both router interfaces using \texttt{tc netem}, so traffic in both directions experiences the configured delay, jitter, loss, and rate limits. This topology is intentionally simple (and based on the assignment), it isolates the effect of the bottleneck path and makes per-scenario comparison easier to interpret.
+
+\begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=2.5cm, auto]
-\tikzstyle{host} = [rectangle, draw, fill=white, text width=2cm, text centered, rounded corners]
-\tikzstyle{router} = [rectangle, draw, fill=white, text width=2.2cm, text centered]
-\node[host] (client) {Client};
-\node[router, right of=client] (router) {Router};
-\node[host, right of=router] (server) {Server};
-\draw[->, thick] (client) -- (router) node[midway, above] {\footnotesize 10.0.1.0/24};
-\draw[->, thick] (router) -- (server) node[midway, above] {\footnotesize 10.0.2.0/24};
+\begin{tikzpicture}[
+node distance=0.9cm,
+host/.style={draw, rounded corners=10pt, thick, minimum width=2.8cm, minimum height=1.6cm, align=center},
+link/.style={thick, {Latex[length=3mm]}-{Latex[length=3mm]}}
+]
+\node[host] (client) {Client\\[0.2em]\small 10.67.1.2/24};
+\node[host, right=of client] (router) {Router\\[0.2em]\small 10.67.1.1/24\\\small 10.67.2.1/24};
+\node[host, right=of router] (server) {Server\\[0.2em]\small 10.67.2.2/24};
+\draw[link] (client) -- (router);
+\draw[link] (router) -- (server);
 \end{tikzpicture}
 \caption{Single-bottleneck topology used in all experiments.}
 \label{fig:topology}
 \end{figure}
 
-\subsection{Scenario Profiles}
-The assignment calls for three qualitatively different adverse paths. The Wi-Fi
-scenario emphasizes non-congestion loss, the Starlink-like path emphasizes high
-RTT and jitter, and the bufferbloat scenario emphasizes queue growth under a
-tight rate limit.  Because the bottleneck is defined by a strict
-\texttt{netem rate 10mbit} cap, throughput converges for all algorithms and
-the distinguishing metric is latency under load, not peak Mbps.
 
-\begin{table}[tb]
+\subsection{Scenario Profiles}\label{subsec:scenario-profiles}
+Three different network conditions are used to capture different failure modes
+of real-world paths: a Wi-Fi scenario with non-congestion loss, a
+Satellite-like scenario with high RTT and jitter, and a bufferbloat scenario
+with queue growth under a tight rate limit. The Wi-Fi scenario uses a
+\texttt{rate 50mbit} cap, the Satellite-like scenario uses \texttt{rate
+100mbit}, and only the bufferbloat scenario applies the strict
+\texttt{rate 10mbit} bottleneck with a deep queue. Throughput therefore does
+not converge across all scenarios, this means that near-convergence is specific to the
+bufferbloat case, where latency under load becomes the primary distinguishing
+metric. The exact profiles used in the paper workflow are listed in
+Table~\ref{tab:scenarios}.
+
+\begin{table}[H]
 \centering
-\caption{Scenario profiles used by the current one-run workflow.}
+\caption{Scenario profiles used by the \texttt{make test} workflow.}
 \label{tab:scenarios}
 \small
 \begin{tabular}{|p{0.16\textwidth}|p{0.44\textwidth}|p{0.23\textwidth}|}
@@ -162,7 +182,7 @@ the distinguishing metric is latency under load, not peak Mbps.
 \hline
 Wi-Fi & \texttt{delay 10ms 3ms loss 4\% rate 50mbit} & Low latency with random non-congestion loss \\
 \hline
-Starlink-like & \texttt{delay 300ms 75ms loss 1\% rate 100mbit} & Roughly 600\,ms RTT with jitter \\
+Satellite-like & \texttt{delay 300ms 75ms loss 1\% rate 100mbit} & Roughly 600\,ms RTT with jitter \\
 \hline
 Bufferbloat & \texttt{delay 20ms 5ms rate 10mbit limit 5000} & Low base RTT with deep queues under load \\
 \hline
@@ -170,14 +190,18 @@ Bufferbloat & \texttt{delay 20ms 5ms rate 10mbit limit 5000} & Low base RTT with
 \end{table}
 
 \subsection{Runtime Parameters}
-The current written report is based on the latest aggregated dataset available
-in the repository at the time of writing. This dataset is intentionally
-documented in detail because reproducibility matters more than nominal
-completeness.
+This paper documents the canonical \texttt{make test} workflow, which runs one
+180\,s pass per scenario/algorithm cell and replaces existing
+\texttt{run\_*} directories for the selected cells before rerunning them. The
+runner also supports repeated runs via \texttt{--runs}, but the workflow used
+here is the single-run paper configuration. The parameters are listed
+explicitly because reproducibility matters more than nominal completeness.
+Table~\ref{tab:runtime} summarizes the active measurement parameters.
 
-\begin{table}[tb]
+
+\begin{table}[H]
 \centering
-\caption{Measurement parameters for the current dataset.}
+\caption{Measurement parameters for the \texttt{make test} workflow used in this paper.}
 \label{tab:runtime}
 \small
 \begin{tabular}{|p{0.35\textwidth}|p{0.43\textwidth}|}
@@ -188,13 +212,13 @@ Main run command & \texttt{make test} \\
 \hline
 Duration & 180\,s \\
 \hline
-Runs per scenario / algorithm cell & 1 (single-run dataset; no error bars) \\
+Runs per scenario / algorithm cell & 1 in the paper workflow (no error bars) \\
 \hline
 Payload file & sparse 2048\,MiB transfer source \\
 \hline
 TCP traffic generator & \texttt{iperf3 --file} \\
 \hline
-QUIC implementation & aioquic fallback in current run \\
+QUIC implementation & included aioquic client/server \\
 \hline
 CWND sampling interval & 0.1\,s from \texttt{ss} \\
 \hline
@@ -209,17 +233,32 @@ Markdown summary regeneration & \texttt{make report} \\
 \end{tabular}
 \end{table}
 
+\subsection{Implementation}
+The testbed runs inside a Docker container launched via \texttt{docker compose},
+which builds the Mininet runtime and starts the privileged service used for the
+experiments. Inside the container, \texttt{mininet/topology.py} creates the
+client--router--server topology and applies the selected \texttt{tc netem}
+scenario profile on the router interfaces. TCP traffic is generated with
+\texttt{iperf3}, while QUIC uses an \texttt{aioquic}-based client and server
+under \texttt{quic/}. Raw outputs are then processed by the scripts under
+\texttt{analysis/}, which extract pcap metrics and produce the tables and
+figures in this report.
+
 \subsection{Automation Scripts and Tooling}
-The measurement pipeline is fully scripted. This is important both for the
-assignment requirements and for keeping scenario-to-scenario comparisons fair.
+The measurement pipeline is fully scripted to keep scenario comparisons fair.
 The main components are:
 
 \begin{itemize}
-\item \texttt{mininet/topology.py}, which builds the Mininet topology and applies the \texttt{tc} scenario profiles.
-\item \texttt{mininet/test\_runner.py}, which orchestrates scenario execution, payload generation, traffic generation, pcap capture, and loss-burst injection.
-\item \texttt{mininet/cwnd\_monitor.py} and \texttt{mininet/ping\_monitor.py}, which sample TCP congestion window evolution and loaded RTT during each run.
-\item The scripts under \texttt{analysis/} aggregate raw outputs, extract pcap-derived metrics, and generate report figures.
-\item The current fallback QUIC path is implemented in \texttt{quic/aioquic\_client.py} and \texttt{quic/aioquic\_server.py}.
+    \item \texttt{mininet/topology.py} builds the topology and applies the
+    \texttt{tc} scenario profiles.
+    \item \texttt{mininet/test\_runner.py} orchestrates scenario execution,
+    traffic generation, pcap capture, and loss-burst injection.
+    \item \texttt{mininet/cwnd\_monitor.py} and \texttt{mininet/ping\_monitor.py}
+    sample CWND evolution and loaded RTT during each run.
+    \item The scripts under \texttt{analysis/} aggregate raw outputs and
+    generate report figures.
+    \item The QUIC path is implemented by the \texttt{aioquic} client and
+    server scripts under \texttt{quic/}.
 \end{itemize}
 
 \subsection{Measurement Pipeline}
@@ -227,7 +266,7 @@ Each run follows the same sequence:
 
 \begin{enumerate}
 \item Apply the selected scenario profile on the router.
-\item Start the transfer using TCP Reno, CUBIC, BBR, or the QUIC fallback path.
+\item Start the transfer using TCP Reno, CUBIC, BBR, or the QUIC path.
 \item Capture a router-side pcap and collect parallel loaded-latency samples with \texttt{ping}.
 \item For TCP, sample \texttt{ss} output to record CWND evolution over time.
 \item Inject a short 100\% loss burst at 60\,s and estimate the time needed to return to 90\% of the pre-burst throughput baseline.
@@ -235,40 +274,44 @@ Each run follows the same sequence:
 \end{enumerate}
 
 \subsection{Runtime Implementation Details}
-Three implementation choices are worth documenting because they affect
-interpretation of the numbers.
+Three implementation decisions are worth noting, as they affect how the results should be read.
 
-\paragraph{Payload and flow duration.}
-TCP runs use \texttt{iperf3 --file} reading from a sparse 2\,048\,MiB
-payload file prepared before the first run.  This prevents any flow from
-finishing early, so the measurement captures steady-state congestion
-control and the recovery probe at 60\,s, not a short file transfer.  The
-QUIC fallback reads chunks from the same payload file in an
-asyncio-based sender loop.
+\noindent\textbf{Payload and flow duration.}
+TCP runs use \texttt{iperf3 --file} \cite{iperf3} reading from a sparse
+2\,048\,MiB payload file prepared by the test runner before the first run.
+This prevents flows from finishing early, so the measurement captures
+steady-state behavior and the recovery probe at 60\,s. The QUIC path reads the
+same payload in an asyncio-based sender loop.
 
-\paragraph{BBR host prerequisites.}
+\smallskip\noindent\textbf{BBR host prerequisites.}
 Before each BBR run the test runner loads \texttt{tcp\_bbr}, verifies its
 presence in \texttt{tcp\_available\_congestion\_control}, and installs an
-\texttt{fq} qdisc on the client interface.  Without these steps BBR
-pacing cannot function and the Linux kernel silently falls back to the
-previously selected algorithm.
+\texttt{fq} qdisc on the client interface. It also sets
+\texttt{net.core.default\_qdisc=fq}. If BBR is still unavailable after these
+steps, the run is marked as skipped rather than executed under some other TCP
+controller. This avoids the confusing situation seen in early test runs, where
+BBR was claimed in the output even though the host kernel did not actually
+support it.
 
-\paragraph{Symmetric path emulation.}
+\smallskip\noindent\textbf{Symmetric path emulation.}
 The router applies the identical \texttt{tc netem} profile to both
 \texttt{router-eth1} and \texttt{router-eth2}, so forward and reverse
 paths experience the same delay, jitter, loss, and rate limit.
 
-\section{Cross-Scenario Results}
-The cross-scenario view is useful because it shows which controller is actually
-solving the intended path problem. Table~\ref{tab:medians} summarizes the two
-most important user-visible metrics from the current run: delivered throughput
-and loaded RTT p95. Throughput separates the controllers on Wi-Fi and
-Starlink-like paths, while loaded RTT p95 separates them in the bufferbloat
-case.
 
-\begin{table}[tb]
+\section{Cross-Scenario}\label{sec:cross-scenario}
+
+One of the main goals of this assignment is to observe how each
+congestion-control algorithm behaves across all three network conditions. This
+section therefore takes a cross-scenario perspective and asks how each
+algorithm's behavior shifts as the network changes from Wi-Fi to Satellite-like
+to bufferbloat.
+
+The cross-scenario view shows which controller solves the intended path problem. Table~\ref{tab:medians} summarizes the two most important user-visible metrics from the dataset: delivered throughput and loaded RTT p95. Throughput separates the controllers on Wi-Fi and Satellite-like paths, while loaded RTT p95 separates them in bufferbloat.
+
+\begin{table}[H]
 \centering
-\caption{Current run results: throughput and loaded RTT p95.}
+\caption{Results used in this report: throughput and loaded RTT p95.}
 \label{tab:medians}
 \scriptsize
 \begin{tabular}{|l|l|r|r|}
@@ -280,10 +323,10 @@ bufferbloat & CUBIC & 9.073 & 8151.0 \\
 bufferbloat & QUIC & 9.298 & 496.0 \\
 bufferbloat & Reno & 9.077 & 8837.0 \\
 \hline
-starlink & BBR & 40.442 & 776.0 \\
-starlink & CUBIC & 0.786 & 705.0 \\
-starlink & QUIC & 0.176 & 711.0 \\
-starlink & Reno & 0.303 & 704.0 \\
+satellite & BBR & 40.442 & 776.0 \\
+satellite & CUBIC & 0.786 & 705.0 \\
+satellite & QUIC & 0.176 & 711.0 \\
+satellite & Reno & 0.303 & 704.0 \\
 \hline
 wifi & BBR & 46.265 & 46.3 \\
 wifi & CUBIC & 3.153 & 24.3 \\
@@ -293,233 +336,257 @@ wifi & Reno & 3.432 & 24.5 \\
 \end{tabular}
 \end{table}
 
-The first conclusion is that BBR is the only TCP controller that consistently
-utilizes the link in the Wi-Fi and Starlink-like scenarios. The second is that
-bufferbloat cannot be evaluated by throughput alone: Reno and CUBIC look
-similar to BBR in Mbps, but not in queueing delay. The third is that the QUIC
-row must be kept separate from the Linux TCP controller story because the
-current aioquic fallback implementation exposes different internal metrics and
-different stack behavior.
+Three conclusions can be drawn from Table~\ref{tab:medians}:
+\begin{enumerate}
+\item BBR is the only TCP controller that consistently utilizes the link across both the Wi-Fi and Satellite-like scenarios.
+\item Bufferbloat cannot be judged by throughput alone \cite{bufferbloat}: Reno and CUBIC appear comparable to BBR in Mbps, but not in queueing delay.
+\item The QUIC results must be treated separately from the Linux TCP controller comparison, as the current aioquic implementation exposes different metrics and stack behaviour \cite{aioquic,kutter-jaeger}.
+\end{enumerate}
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.90\textwidth]{throughput_median.png}
-\caption{Current-run throughput by scenario and algorithm.}
+\caption{Throughput by scenario and algorithm for the dataset used in this report.}
 \label{fig:throughput-median}
 \end{figure}
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.90\textwidth]{latency_under_load_p95_log.png}
-\caption{Loaded RTT p95 under load.}
+\caption{Loaded RTT p95 under load (log scale).}
 \label{fig:latency-p95-log}
 \end{figure}
+\FloatBarrier
 
-Figures~\ref{fig:throughput-median}--\ref{fig:latency-p95-log} tell the
-high-level story in one pass. On Wi-Fi and Starlink-like paths, BBR dominates
-throughput. In bufferbloat, all controllers reach the same bottleneck rate, but
-only BBR does so without turning the queue into a multi-second delay source.
+Figures~\ref{fig:throughput-median} and \ref{fig:latency-p95-log} summarize the
+paper. On Wi-Fi and Satellite-like paths, BBR dominates throughput. In
+bufferbloat, all controllers reach the same bottleneck rate, but only BBR does
+so without turning the queue into a multi-second delay source.
 
-\section{Recovery After Short Loss}
-The repository also includes a short recovery probe: a 0.5\,s burst of 100\%
-loss injected at 60\,s. This is supporting evidence rather than the primary
-ranking criterion, because the dataset contains one run per cell and the
-recovery estimate is derived from throughput intervals rather than from
-controller state.
+\section{Recovery After Short Loss}\label{sec:recovery-after-short-loss}
+A short recovery probe is included in each run: a 0.5\,s burst of 100\% loss
+injected at 60\,s. This measures how quickly each algorithm recovers after a
+sudden packet loss event, and is used as secondary supporting evidence
+alongside the main throughput and latency metrics.
+Recovery depends on the scenario. In bufferbloat, BBR recovered in 0.0\,s,
+CUBIC in 0.001\,s, and Reno in 1.0\,s. In the Satellite-like scenario, BBR
+again recovered in 0.0\,s, while CUBIC and Reno needed 1.501\,s and 2.501\,s.
+On Wi-Fi, CUBIC again recovered in 0.001\,s, while BBR and Reno needed 2.0\,s
+and 1.501\,s.
 
-\begin{figure}[tbp]
+Figure~\ref{fig:recovery} separates near-instant recoveries from controllers
+that need multiple intervals to return to their pre-burst rate. In the current
+run, it reinforces the ranking already visible in
+Figures~\ref{fig:throughput-median} and \ref{fig:latency-p95-log} rather than
+changing it.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.90\textwidth]{recovery_time_median.png}
-\caption{Throughput recovery time after the induced loss burst.}
+\includegraphics[width=0.95\textwidth,height=0.36\textheight,keepaspectratio]{recovery_time_median.png}
+\caption{Throughput recovery time after the induced loss burst. Two aligned views are used because the difference between BBR and the loss-based controllers is large.}
 \label{fig:recovery}
 \end{figure}
 
-The recovery plot is still useful for separating near-instant recoveries from
-controllers that take multiple intervals to return to their pre-burst rate. In
-the current run, it reinforces the broader story already visible in the
-throughput and latency plots instead of changing the ranking on its own.
+Figure~\ref{fig:recovery-burst} adds the time-domain view of the same event.
+In the Satellite-like run, all flows see the burst at 60\,s, but BBR returns to
+its prior rate much sooner than Reno or CUBIC.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.90\textwidth]{tcp_retransmission_ratio.png}
+\includegraphics[width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{scenario_timeline_satellite_run_1.png}
+\caption{Recovery event in the Satellite-like timeline.}
+\label{fig:recovery-burst}
+\figurenotes
+{The same run used later in the scenario analysis is shown here because the 60\,s induced loss burst and the post-burst throughput separation are clearly visible on the long-RTT path.}
+\end{figure}
+
+Figure~\ref{fig:tcp-retrans} shows the retransmission counts across all
+scenarios. Reno and CUBIC both use packet loss as their primary signal to
+adjust their sending rate, which causes them to frequently retransmit lost
+packets in the Wi-Fi and bufferbloat scenarios \cite{rfc5681,rfc9438}. BBR, by
+contrast, controls its rate based on measured bandwidth and RTT rather than
+loss, meaning it rarely needs to retransmit and stays near zero across all
+scenarios \cite{bbr}.
+
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.38\textheight,keepaspectratio]{tcp_retransmission_ratio.png}
 \caption{TCP retransmission ratio from router-side pcaps (log scale).}
 \label{fig:tcp-retrans}
 \figurenotes
-{Run with \texttt{make test}; pcap analysis via \texttt{analysis/analyze\_pcap.py}.}
 {Router-side \texttt{tcpdump} capture analysed with \texttt{tshark}; metric is retransmitted segments over total sent segments.}
-{High retransmission for Reno and CUBIC in Wi-Fi and bufferbloat confirms that loss-based controllers react aggressively even when throughput is low. BBR stays near zero because it does not use loss as a primary signal.}
 \end{figure}
+\FloatBarrier
 
-\section{Scenario Analysis}
+\section{Scenario Analysis}\label{sec:scenario-analysis}
 \subsection{Wi-Fi}
-The Wi-Fi path models a relatively fast link with low base RTT but with 4\%
-random loss. This is the scenario in which loss-based controllers are expected
-to make the wrong inference most often, because they interpret a non-congestion
-event as a congestion signal.
+The Wi-Fi path has been modeled as a relatively fast link with low base RTT
+but with 4\% random loss. This is the scenario in which loss-based controllers
+are expected to make the wrong inference most often \cite{tcp-lossy}, as they interpret
+non-congestion packet loss as a congestion signal.
 
-\keymetrics{BBR reaches 46.265\,Mbps with a TCP retransmission ratio of 0.010,
-while Reno and CUBIC stay at 3.432 and 3.153\,Mbps with retransmission ratios
-of 0.100 and 0.086. Loaded RTT p95 remains below 50\,ms for all three TCP
-flows.}
+BBR reaches 46.265\,Mbps with a TCP retransmission ratio of 0.010, while Reno
+and CUBIC stay at 3.432 and 3.153\,Mbps with retransmission ratios of 0.100
+and 0.086. Loaded RTT p95 remains below 50\,ms for all three TCP flows.
 
-That expectation is confirmed by the current run. BBR reaches
-46.265\,Mbps, while Reno reaches 3.432\,Mbps and CUBIC 3.153\,Mbps. The loaded
-RTT p95 values remain modest for all algorithms: 46.3\,ms for BBR, 24.5\,ms for
-Reno, and 24.3\,ms for CUBIC. This means the decisive difference is not queue
-delay but path utilization. BBR accepts the random loss and keeps sending,
-whereas Reno and CUBIC repeatedly reduce their sending window and spend the run
-underutilizing the 50\,Mbit/s link.
-
-The pcap-derived retransmission ratios explain the mechanism. Reno and CUBIC
-retransmit far more often than BBR, but unlike BBR they do not convert those
-events into sustained goodput. The current QUIC fallback reaches 2.255\,Mbps,
-which is closer to loss-based TCP than to BBR. This result reflects the current
-aioquic stack in this testbed rather than a general statement about QUIC.
+This expectation is confirmed by the measurements. BBR reaches 46.265\,Mbps,
+while Reno and CUBIC reach only 3.432\,Mbps and 3.153\,Mbps. Loaded RTT p95
+remains low for all algorithms, meaning the decisive difference is link
+utilization rather than queue delay. Figure~\ref{fig:wifi-timeline} shows BBR
+sustaining high throughput while Reno, CUBIC, and QUIC stay far below the
+50\,Mbit/s link rate.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{scenario_timeline_wifi_run_1.png}
+\includegraphics[width=1\textwidth,height=0.42\textheight,keepaspectratio]{scenario_timeline_wifi_run_1.png}
 \caption{Wi-Fi throughput and end-to-end RTT over time.}
 \label{fig:wifi-timeline}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_results.py}.}
 {Top panel = 5\,s rolling mean of BBR throughput only; middle panel = a separate zoom on Reno, CUBIC, and QUIC throughput; bottom panel = end-to-end RTT from \texttt{ping}, zoomed to the 25--75\,s interval so the overlapping lines remain readable.}
-{BBR sustains high throughput while Reno, CUBIC, and the current QUIC fallback remain low. End-to-end RTT stays modest, so the scenario is primarily about link utilization under random loss.}
 \end{figure}
+
+The pcap-derived retransmission ratios explain the mechanism. Reno and CUBIC
+retransmit far more often than BBR, but unlike BBR they do not recover into
+high throughput. The current QUIC implementation reaches 2.255\,Mbps, which
+places it closer to the loss-based TCP controllers than to BBR.
+Figure~\ref{fig:wifi-cwnd} shows the corresponding window behaviour: Reno and
+CUBIC remain small after startup, while BBR maintains a much larger sending
+window.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{cwnd_wifi_run_1.png}
+\includegraphics[width=0.95\textwidth,height=0.44\textheight,keepaspectratio]{cwnd_wifi_run_1.png}
 \caption{Wi-Fi TCP CWND evolution (segments, independent y-axes).}
 \label{fig:wifi-cwnd}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_cwnd.py}.}
 {Scenario profile \texttt{delay 10ms 3ms loss 4\% rate 50mbit}; TCP CWND sampled from \texttt{ss}, filtered to active transfer samples, and plotted as 0.5\,s end-of-bin samples.}
-{Reno shows a brief startup spike in the first second, but it is not sustained steady-state behavior. After that transient, Reno and CUBIC stay small while BBR maintains a much larger sending window.}
 \end{figure}
+\FloatBarrier
 
-\subsection{Starlink-like Path}
-The Starlink-like path keeps loss moderate but increases RTT and jitter enough
-to create a high-bandwidth-delay-product problem. A controller that cannot
-maintain enough in-flight data will fail to utilize the 100\,Mbit/s link even
-if the path is otherwise stable.
+\subsection{Satellite-like Scenario}
+The Satellite-like scenario has been modeled with moderate loss but significantly
+higher RTT and jitter. Under these conditions, a controller that cannot keep
+enough data in flight at any given time \cite{tcp-buffers} will fail to utilize the available
+bandwidth, even on an otherwise stable path.
 
-\keymetrics{BBR reaches 40.442\,Mbps, while CUBIC and Reno stay at 0.786 and
+BBR reaches 40.442\,Mbps, while CUBIC and Reno stay at 0.786 and
 0.303\,Mbps. Loaded RTT p95 remains in a narrow 704--776\,ms band, so the
-separation comes from path utilization rather than lower base latency.}
-On such paths, loss-based controllers are expected to under-fill the pipe
-because their window growth is either linear (Reno) or RTT-coupled (CUBIC),
-whereas BBR's model-based pacing keeps enough data in flight independently
-of loss.
+separation comes from path utilization rather than lower base latency.
 
 Again, BBR is the only TCP algorithm that meaningfully fills the path. It
 reaches 40.442\,Mbps, while CUBIC reaches 0.786\,Mbps and Reno 0.303\,Mbps.
-Loaded RTT p95 stays within a narrow band from
-704\,ms to 776\,ms across all algorithms, so the major difference is not base
-latency but utilization of the long path. The sampled CWND maxima tell the same
-story: BBR reaches 12\,500 segments, while CUBIC and Reno peak at only 263 and
-82 segments respectively.
+Loaded RTT p95 stays within a narrow 704--776\,ms band across all algorithms,
+so the major difference is utilization, not base latency.
 
-The current QUIC fallback is especially weak in this scenario at 0.176\,Mbps.
-Because its loaded RTT p95 is still 711\,ms, the problem is not extra base
-latency; it is the inability of the current implementation to keep enough data
-in flight on a long path. This is a useful practical result, but it is still a
-stack-level observation, not a statement about QUIC as a protocol.
+Figure~\ref{fig:satellite-timeline} shows BBR as the only algorithm sustaining
+meaningful throughput. Figure~\ref{fig:satellite-cwnd} shows the reason:
+BBR maintains a much larger in-flight window, peaking at 12\,500 segments
+compared to 263 for CUBIC and 82 for Reno.
 
-\begin{figure}[tbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.95\textwidth]{scenario_timeline_starlink_run_1.png}
-\caption{Starlink-like throughput and end-to-end RTT over time.}
-\label{fig:starlink-timeline}
+\includegraphics[width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{scenario_timeline_satellite_run_1.png}
+\caption{Satellite-like throughput and end-to-end RTT over time.}
+\label{fig:satellite-timeline}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_results.py}.}
 {Top panel = 5\,s rolling mean of BBR throughput only; middle panel = a separate zoom on Reno, CUBIC, and QUIC throughput; bottom panel = 5-sample rolling median of end-to-end RTT from \texttt{ping}. The figure shows the first 90\,s of a 180\,s run so the separated throughput views and the 60\,s loss burst remain readable.}
-{The end-to-end RTT lines stay near the path baseline for all algorithms, but only BBR converts that path into substantial throughput. The zoom panel shows that Reno, CUBIC, and the current QUIC fallback remain far below line rate even before the run ends.}
 \end{figure}
+
+The current QUIC implementation reaches only 0.176\,Mbps in this scenario.
+Its loaded RTT p95 of 711\,ms is consistent with the other algorithms, so the
+issue is not additional latency but rather the inability to sustain enough
+in-flight data on a long path.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{cwnd_starlink_run_1.png}
-\caption{Starlink-like TCP CWND evolution (segments, independent y-axes).}
-\label{fig:starlink-cwnd}
+\includegraphics[width=0.95\textwidth,height=0.44\textheight,keepaspectratio]{cwnd_satellite_run_1.png}
+\caption{Satellite-like TCP CWND evolution (segments, independent y-axes).}
+\label{fig:satellite-cwnd}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_cwnd.py}.}
 {Scenario profile \texttt{delay 300ms 75ms loss 1\% rate 100mbit}; TCP CWND sampled from \texttt{ss}, filtered to active transfer samples, plotted as 0.5\,s end-of-bin samples, and cropped to the first 90\,s for readability.}
-{The path needs a larger in-flight window to use its capacity. BBR reaches that regime early, while Reno and CUBIC remain much smaller through the part of the run that includes the induced loss burst.}
 \end{figure}
+\FloatBarrier
 
 \subsection{Bufferbloat}
-The bufferbloat scenario is the most important result in the paper because it
-demonstrates why throughput alone can be misleading. All algorithms are limited
-by the same 10\,Mbit/s bottleneck, so a throughput-only comparison suggests that
-they perform almost identically.
+The bufferbloat scenario is the most important result in this report because it
+demonstrates why throughput alone can be misleading \cite{bufferbloat}. All algorithms are
+constrained by the same 10\,Mbit/s bottleneck, so a throughput-only comparison
+suggests similar performance. The loaded RTT p95 values reveal the real
+difference: BBR stays at 104\,ms, while QUIC reaches 496\,ms, CUBIC 8151\,ms,
+and Reno 8837\,ms.
 
-\keymetrics{All algorithms stay near the bottleneck rate, but loaded RTT p95
-diverges sharply: 104\,ms for BBR, 496\,ms for QUIC, 8151\,ms for CUBIC, and
-8837\,ms for Reno.}
+BBR reaches 9.318\,Mbps with a loaded RTT p95 of 104\,ms, while CUBIC reaches
+9.073\,Mbps at 8151\,ms and Reno 9.077\,Mbps at 8837\,ms. The throughput
+numbers are nearly identical, but the queuing delay is not.
+Figure~\ref{fig:bufferbloat-timeline} shows this directly: throughput converges
+near line rate for all algorithms, but RTT diverges sharply once Reno and CUBIC
+fill the buffer.
 
-The latency evidence shows that this interpretation would be wrong. BBR reaches
-9.318\,Mbps with loaded RTT p95 of 104\,ms. CUBIC reaches 9.073\,Mbps with
-loaded RTT p95 of 8151\,ms, and Reno reaches 9.077\,Mbps with loaded RTT p95 of
-8837\,ms. In other words, BBR obtains essentially the same throughput while
-avoiding the multi-second queue that dominates user experience for the
-loss-based controllers. The CWND and retransmission summaries support the same
-conclusion: BBR keeps its maximum CWND at 116 segments, while CUBIC and Reno
-reach 10\,836 and 15\,018 segments, and their retransmission ratios stay above
-0.21.  The small BBR window is deliberate: by matching the sending rate to the
-estimated bottleneck bandwidth rather than pushing until loss occurs, it avoids
-filling the deep queue while still delivering line-rate throughput.
-
-The current QUIC fallback behaves differently again. It reaches 9.298\,Mbps and
-keeps loaded RTT p95 at 496\,ms, which is much worse than BBR but still far
-better than Reno and CUBIC. Because the current dataset still lacks symmetric
-QUIC internals such as TCP-like retransmission counts and ACK-derived RTT
-telemetry, the most defensible interpretation is that the fallback QUIC stack
-is less prone to deep queue growth than the current TCP CUBIC implementation,
-but not as consistently good as BBR.
-
-\begin{figure}[tbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.95\textwidth]{scenario_timeline_bufferbloat_run_1.png}
+\includegraphics[width=0.95\textwidth,height=0.40\textheight,keepaspectratio]{scenario_timeline_bufferbloat_run_1.png}
 \caption{Bufferbloat throughput and end-to-end RTT over time.}
 \label{fig:bufferbloat-timeline}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_results.py}.}
 {Top panel = 5\,s rolling mean of pcap-derived delivered throughput with the y-axis starting at 4\,Mbps to make the near-line-rate differences visible; bottom panel = end-to-end RTT from \texttt{ping}. The figure shows the first 90\,s of a 180\,s run.}
-{This is the main bufferbloat figure. Throughput converges near line rate for all algorithms, but end-to-end RTT diverges dramatically once Reno and CUBIC fill the queue.}
 \end{figure}
+
+Figures~\ref{fig:bufferbloat-cwnd} and \ref{fig:tcp-cwnd-max} show the reason.
+BBR keeps its maximum CWND at 116 segments, while CUBIC and Reno reach 10\,836
+and 15\,018 segments. Reno and CUBIC reach line rate by building large windows
+and deep queues, whereas BBR reaches nearly the same rate with a fraction of
+the in-flight data.
+
+QUIC reaches 9.298\,Mbps with a loaded RTT p95 of 496\,ms, sitting between BBR
+and the loss-based TCP controllers. The aioquic stack appears less prone to
+deep queue growth than CUBIC or Reno, but still falls short of BBR in terms of
+queue control.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{cwnd_bufferbloat_run_1.png}
+\includegraphics[width=0.95\textwidth,height=0.44\textheight,keepaspectratio]{cwnd_bufferbloat_run_1.png}
 \caption{Bufferbloat TCP CWND evolution (segments, independent y-axes).}
 \label{fig:bufferbloat-cwnd}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_cwnd.py}.}
 {Scenario profile \texttt{delay 20ms 5ms rate 10mbit limit 5000}; TCP CWND sampled from \texttt{ss}, filtered to active transfer samples, plotted as 0.5\,s end-of-bin samples, and shown for the first 150\,s of a 180\,s run.}
-{Reno and CUBIC build very large windows and deep queues. BBR reaches similar throughput with a much smaller window.}
 \end{figure}
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.90\textwidth]{tcp_cwnd_max_log.png}
+\includegraphics[width=0.90\textwidth,height=0.35\textheight,keepaspectratio]{tcp_cwnd_max_log.png}
 \caption{Maximum sampled TCP CWND by scenario and algorithm (log scale).}
 \label{fig:tcp-cwnd-max}
 \figurenotes
-{Run with \texttt{make test}; plot generated by \texttt{analysis/plot\_results.py}.}
-{CWND samples come from \texttt{ss}; metric is the maximum observed window in segments. The y-axis is logarithmic so the small Wi-Fi and Starlink windows remain visible next to the very large bufferbloat values.}
-{This cross-scenario view confirms that bufferbloat is driven by window growth: Reno and CUBIC reach over 10\,000 segments while BBR stays below 200 segments across all three paths.}
+{CWND samples come from \texttt{ss}; metric is the maximum observed window in segments. The y-axis is logarithmic so the small Wi-Fi and Satellite windows remain visible next to the very large bufferbloat values.}
 \end{figure}
+\FloatBarrier
 
-\section{TCP versus QUIC}
-The assignment explicitly asks for a TCP-versus-QUIC comparison. In the current
-repository state, the most honest version of that comparison is to place TCP
-CUBIC next to the current QUIC fallback path and discuss the outcome as
-transport-stack behavior rather than as a pure congestion-controller duel.
+\section{TCP versus QUIC}\label{sec:tcp-versus-quic}
+One of the main goals of this assignment is to compare TCP congestion control
+algorithms with QUIC. This section places TCP CUBIC next to the current QUIC
+implementation and discusses the results in terms of overall transport stack
+behaviour rather than a direct congestion controller comparison. 
 
-\begin{table}[tb]
+CUBIC was chosen as a representation of TCP, as it is the default congestion controller on modern Linux
+hosts \cite{linux-tcp-default} and represents the conventional loss-based TCP baseline. 
+
+Reno is a legacy
+reference rather than a typical deployment choice.
+
+BBR is a specialized
+model-based design that sits at the opposite end of the performance spectrum.
+
+This makes the comparison a straightforward one: current QUIC stack against the
+standard Linux TCP baseline. Prior work has also shown that QUIC
+implementations can differ materially in performance and behavior, which is why
+the implementation choice must remain explicit in this section
+\cite{kutter-jaeger}.
+
+
+\begin{table}[H]
 \centering
-\caption{TCP CUBIC versus the current QUIC fallback path.}
+\caption{TCP CUBIC versus the current QUIC implementation.}
 \label{tab:tcp-vs-quic}
 \scriptsize
 \begin{tabular}{|l|r|r|r|r|}
@@ -527,85 +594,119 @@ transport-stack behavior rather than as a pure congestion-controller duel.
 \textbf{Scenario} & \textbf{TCP CUBIC thr.} & \textbf{QUIC thr.} & \textbf{TCP CUBIC RTT p95} & \textbf{QUIC RTT p95} \\
 \hline
 bufferbloat & 9.073 & 9.298 & 8151.0 & 496.0 \\
-starlink & 0.786 & 0.176 & 705.0 & 711.0 \\
+satellite & 0.786 & 0.176 & 705.0 & 711.0 \\
 wifi & 3.153 & 2.255 & 24.3 & 24.2 \\
 \hline
 \end{tabular}
 \end{table}
 
-Three observations follow from Table~\ref{tab:tcp-vs-quic}. First, Wi-Fi and
-Starlink-like latency are similar for TCP CUBIC and QUIC, but the current QUIC
-implementation delivers less throughput. Second, the bufferbloat case is the
-opposite: throughput is similar, but the current QUIC fallback avoids the
-multi-second delay inflation seen with TCP CUBIC. Third, the asymmetry of the
-available metrics still matters. The current dataset has TCP retransmission,
-TCP ACK RTT, and TCP CWND from Linux \texttt{ss}, while QUIC exposes aioquic
-internal congestion window and bytes-in-flight state. These are useful sender
-signals, but they are not a byte-for-byte equivalent of Linux TCP telemetry.
-For that reason, this section supports a transport-stack comparison, not a
-formal proof that one congestion-control algorithm is better simply because it
-happens to be carried by QUIC.
+Three observations can be made from Table~\ref{tab:tcp-vs-quic}:
+
+\begin{enumerate}
+    \item On Wi-Fi and Satellite-like paths, TCP CUBIC and QUIC show similar
+    loaded RTT p95 values, but QUIC delivers noticeably less throughput.
+    \item In bufferbloat, throughput is comparable, but QUIC avoids the
+    multi-second delay inflation seen with TCP CUBIC.
+    \item TCP and QUIC do not report the same internal data, so the results
+    describe how each transport stack behaves overall rather than a direct
+    apples-to-apples controller comparison \cite{aioquic,kutter-jaeger}.
+\end{enumerate}
+
+Figure~\ref{fig:quic-satellite-state} adds the missing long-RTT view for QUIC.
+In the Satellite-like run, the sender keeps bytes in flight well below the
+available congestion window for much of the transfer, which is consistent with
+the low delivered throughput on that path.
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{quic_sender_state_bufferbloat_run_1.png}
-\caption{QUIC sender state in bufferbloat (aioquic internal metrics).}
-\label{fig:quic-bufferbloat-state}
+\includegraphics[width=0.94\textwidth,height=0.32\textheight,keepaspectratio]{quic_sender_state_satellite_run_1.png}
+\caption{QUIC sender state during the Satellite-like run.}
+\label{fig:quic-satellite-state}
 \figurenotes
-{Run with \texttt{make test}; figure generated by \texttt{analysis/plot\_cwnd.py}.}
-{One panel overlays aioquic congestion window and bytes in flight in datagram-equivalent units; the shaded gap shows CWND headroom and the y-axis is zoomed to the observed range so both curves remain visible.}
-{Unlike the TCP CWND figures, this plot is QUIC-specific instrumentation. Bufferbloat keeps bytes in flight close to the congestion window for most of the run, so the shared-axis styling emphasizes the small but meaningful separation between the two signals.}
+{The plot overlays the aioquic congestion window and bytes in flight on the same axis; the persistent gap shows that the sender often fails to keep enough data in flight on the long path.}
 \end{figure}
 
-\section{Proposed Optimizations}
+Figure~\ref{fig:quic-bufferbloat-state} supports this interpretation. In the
+bufferbloat scenario, the aioquic sender keeps bytes in flight close to its
+congestion window throughout most of the run, meaning the gap between the two
+signals remains small but still visible.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.94\textwidth,height=0.32\textheight,keepaspectratio]{quic_sender_state_bufferbloat_run_1.png}
+\caption{QUIC sender state during the bufferbloat run.}
+\label{fig:quic-bufferbloat-state}
+\figurenotes
+{The plot overlays the aioquic congestion window and bytes in flight on the same axis; the shaded gap marks the remaining headroom between the two signals.}
+\end{figure}
+\FloatBarrier
+
+\section{Proposed Optimizations}\label{sec:proposed-optimizations}
 \subsection{Endpoint and Queue Tuning}
-The data supports three practical deployment recommendations. First, BBR should
-be preferred over Reno and CUBIC on paths where random loss is common or where
-the bandwidth-delay product is large, provided pacing and \texttt{fq}-style
-queueing are available on the sender. Second, the bufferbloat scenario shows
-that deep queues should not be left unmanaged; either a controller such as BBR
-or an active queue management policy such as \texttt{fq\_codel} should be used
-to prevent multi-second delay buildup. Third, long-RTT paths benefit from
-adequate socket buffers and sustained pacing; otherwise even an algorithm with
-reasonable loss recovery can underfill the link.
+The results suggest three practical changes:
 
-\subsection{Experiment Improvements}
-The experiment itself can also be improved. The current report is built from a
-single run per cell, so the first priority is to replace the aioquic fallback
-path with an external QUIC stack that supports explicit congestion-control
-selection and complete client-side metrics. The second priority is to add a
-queue-management comparison such as \texttt{pfifo} versus \texttt{fq\_codel},
-because the present bufferbloat result already shows that queue discipline is
-as important as the end-host controller. The third priority is to extend the
-current one-run workflow with targeted sensitivity checks, such as moving the
-loss burst in time or using \texttt{make test-long} for longer single-path
-observations when startup and steady-state behavior need to be separated more
-cleanly.
+\begin{enumerate}
+    \item BBR should be preferred over Reno and CUBIC on lossy or long-RTT
+    paths, as it is the only TCP algorithm in this study that remains
+    efficient across both the Wi-Fi and Satellite-like scenarios.
+    \item Queue behaviour matters as much as the choice of congestion
+    controller: the bufferbloat scenario shows that similar throughput can
+    hide seconds of queuing delay, so deep queues should not be left
+    unmanaged.
+    \item Long-RTT paths require sufficient socket buffering~\cite{tcp-buffers}
+    and stable pacing, otherwise the link stays underutilized even when
+    nominal capacity is high.
+\end{enumerate}
 
-\section{Limitations}
+\subsection{Experiment Improvements}\label{subsec:experiment-improvements}
+Three follow-up improvements would make the experiment stronger. The first is
+to replace the current aioquic path with a QUIC stack that exposes its active
+congestion-control mode and richer telemetry, so the TCP-versus-QUIC section
+rests on stronger evidence \cite{kutter-jaeger}. The second is to compare queue disciplines
+directly, because the bufferbloat scenario already suggests that the queue can
+dominate the outcome as much as the sender. The third is to add a small number
+of sensitivity checks instead of relying on a single run per cell, for example
+by shifting the loss burst in time or rerunning the workflow with
+\texttt{make test-long}.
+
+\section{Limitations}\label{sec:limitations}
 \begin{itemize}
-\item The current dataset contains only one run per scenario/algorithm cell, so the report should not make statistical claims about variance or confidence intervals.
-\item QUIC uses the aioquic fallback path and should be presented as transport-stack behavior rather than as a strict controller benchmark against Linux TCP congestion control.
-\item TCP and QUIC do not expose symmetric internals in the current measurements; TCP has Linux \texttt{ss} CWND, retransmission, and ACK RTT data, while QUIC exposes aioquic sender-state metrics such as congestion window and bytes in flight.
+\item QUIC uses the included aioquic implementation and should be presented as transport-stack behavior rather than as a strict controller benchmark against Linux TCP congestion control \cite{aioquic,kutter-jaeger}.
+\item TCP and QUIC do not expose symmetric internals in the current measurements; TCP has Linux \texttt{ss} CWND, retransmission, and ACK RTT data, while QUIC exposes aioquic sender-state metrics such as congestion window and bytes in flight \cite{aioquic,kutter-jaeger}.
 \item The recovery metric is based on throughput intervals after a short induced loss burst, not on a direct measurement of controller state recovery.
 \item These are repeatable Mininet stress tests created from scripted \texttt{tc netem} profiles, not Internet-wide production measurements.
 \end{itemize}
 
-\section{Conclusion}
-The current Mininet benchmark already answers the assignment's main question.
-BBR is the strongest TCP controller in the Wi-Fi and Starlink-like scenarios
-because it continues to utilize the path when Reno and CUBIC misread loss or
-fail to keep enough data in flight. The bufferbloat scenario is the most
-important result in the paper: Reno, CUBIC, and BBR all reach about
-9\,Mbit/s, but only BBR keeps loaded RTT near 104\,ms instead of 8--9\,s. The
-current QUIC results are still useful, especially in bufferbloat, but they must
-be interpreted as aioquic fallback behavior rather than as a polished
-like-for-like benchmark against Linux TCP congestion-control implementations.
 
-\section*{Acknowledgment}
-interpretations were checked against the repository's generated result files.
+\section{Conclusion}\label{sec:conclusion}
+The current Mininet dataset provides a clear answer within this
+testbed. BBR is the only TCP controller that consistently utilizes the link in
+the Wi-Fi and Satellite-like scenarios because it keeps using the path when Reno
+and CUBIC misread loss or fail to keep enough data in flight. The key result is
+bufferbloat: Reno, CUBIC, and BBR all reach about 9\,Mbit/s, but only BBR
+keeps loaded RTT near 104\,ms instead of 8--9\,s. The current aioquic
+implementation delivers 9.298\,Mbps in bufferbloat with a loaded RTT p95 of
+496\,ms, showing less deep-queue growth than CUBIC or Reno but still weaker
+queue control than BBR.
 
-\begin{thebibliography}{8}
+\section*{Further Reading}
+During research for this work I found these papers interesting, but I was not
+able to use them directly in the paper, so I'd like to share them here:
+\begin{itemize}
+\item \textit{BBR's Sharing Behavior with CUBIC and Reno} (2505.7741v1) --
+analyzes BBRv1, v2, and v3 coexistence with loss-based flows
+\cite{bbr-sharing}.
+\item \textit{Performance Analysis of TCP Variants} (2407.13963v1) --
+compares Tahoe, Reno, Vegas, and SACK performance
+\cite{tcp-variants-arxiv}.
+\item \textit{Should BBR be the default TCP Congestion Control Protocol?}
+(2510.22461v1) -- investigates BBRv2 and v3 adoption feasibility
+\cite{bbr-default}.
+\end{itemize}
+
+
+
+\begin{thebibliography}{15}
 \bibitem{rfc5681}
 Allman, M., Paxson, V., Blanton, E.: TCP Congestion Control. RFC 5681 (2009).
 
@@ -629,6 +730,43 @@ Lantz, B., Heller, B., McKeown, N.: A Network in a Laptop: Rapid Prototyping for
 
 \bibitem{aioquic}
 aiortc: aioquic repository. \url{https://github.com/aiortc/aioquic}, last accessed 2026/04/22.
+
+\bibitem{kutter-jaeger}
+Kutter, M., Jaeger, B.: Comparison of different QUIC implementations.
+\textit{Seminar IITM WS 21/22, Network Architectures and Services}. Technical
+University of Munich (2022). \url{https://doi.org/10.2313/NET-2022-07-1_10}
+
+\bibitem{linux-tcp-default}
+Linux TCP man page: tcp(7). \url{https://man7.org/linux/man-pages/man7/tcp.7.html}, last accessed 2026/04/24.
+
+\bibitem{iperf3}
+iperf3: A TCP, UDP, and SCTP network bandwidth measurement tool. \url{https://software.es.net/iperf/}, last accessed 2026/04/24.
+
+\bibitem{bufferbloat}
+Gettys, J., Nichols, K.: Bufferbloat: Dark Buffers in the Internet. Communications of the ACM (2011).
+
+\bibitem{tcp-lossy}
+Floyd, S., Jacobson, V.: The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm. Computer Communication Review (1993).
+
+\bibitem{tcp-buffers}
+Jacobson, V., Braden, R., Borman, D.: TCP Extensions for High Performance. RFC 1323 (1992).
+
+\bibitem{tcp-cc-performance}
+Yang, X., Li, N., Zhang, D., Zhang, M.: TCP congestion control algorithms and a performance comparison. In: \textit{Proceedings of the 10th International Conference on Computer Communications and Networks} (2001). IEEE Xplore Document 956315. \url{https://ieeexplore.ieee.org/document/956315}
+
+\bibitem{bbr-sharing}
+BBR's Sharing Behavior with CUBIC and Reno. arXiv:2505.7741v1.
+\url{https://arxiv.org/abs/2505.7741v1}, last accessed 2026/04/24.
+
+\bibitem{tcp-variants-arxiv}
+Performance Analysis of TCP Variants. arXiv:2407.13963v1.
+\url{https://arxiv.org/abs/2407.13963v1}, last accessed 2026/04/24.
+
+\bibitem{bbr-default}
+Should BBR be the default TCP Congestion Control Protocol?
+arXiv:2510.22461v1. \url{https://arxiv.org/abs/2510.22461v1}, last accessed
+2026/04/24.
+
 \end{thebibliography}
 
 \end{document}

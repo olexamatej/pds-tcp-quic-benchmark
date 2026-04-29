@@ -20,7 +20,7 @@ PING_RE = re.compile(
 class PingMonitor:
     """Run ping in a Mininet host and save parsed RTT samples."""
 
-    def __init__(self, host, dst_ip: str = "10.0.2.2", interval: float = 0.5) -> None:
+    def __init__(self, host, dst_ip: str = "10.67.2.2", interval: float = 0.5) -> None:
         self.host = host
         self.dst_ip = dst_ip
         self.interval = interval
@@ -57,7 +57,7 @@ class PingMonitor:
 
     def _parse(self, output: str) -> list[dict[str, float | int | str]]:
         samples: list[dict[str, float | int | str]] = []
-        fallback_index = 0
+        seq_index = 0
 
         for line in output.splitlines():
             match = PING_RE.search(line)
@@ -67,8 +67,8 @@ class PingMonitor:
             epoch_text = match.group("epoch")
             timestamp = float(epoch_text) if epoch_text else self.started_at
             if not epoch_text:
-                timestamp += fallback_index * self.interval
-                fallback_index += 1
+                timestamp += seq_index * self.interval
+                seq_index += 1
 
             samples.append(
                 {

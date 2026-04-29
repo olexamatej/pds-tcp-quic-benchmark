@@ -66,7 +66,7 @@ In that folder, QUIC output files are:
 
 The server side is started in the Mininet server host namespace:
 
-- quic-server --bind 10.0.2.2:4433
+- quic-server --bind 10.67.2.2:4433
 
 Then it waits 1 second to allow startup.
 
@@ -82,7 +82,7 @@ So all QUIC packets on the benchmark port are stored for later analysis.
 
 Client command in Mininet client namespace:
 
-- quic-client --connect 10.0.2.2:4433 --duration <duration> --json
+- quic-client --connect 10.67.2.2:4433 --duration <duration> --json
 
 Output is read as text.
 

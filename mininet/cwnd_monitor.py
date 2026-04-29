@@ -14,7 +14,7 @@ class CWNDMonitor:
     def __init__(
         self,
         host,
-        dst_ip: str = "10.0.2.2",
+        dst_ip: str = "10.67.2.2",
         min_bytes_sent: int = 1000,
     ) -> None:
         self.host = host

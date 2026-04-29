@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load PDS experiment artifacts from flat or run-id result layouts."""
+"""Load PDS experiment artifacts from run-id result layouts."""
 
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def load_json(path: Path | None) -> dict | None:
         return None
 
 
-def iter_runs(raw_root: Path, include_legacy: bool = False) -> list[RunArtifacts]:
-    """Return runs from the run-id layout, optionally including legacy flat files."""
+def iter_runs(raw_root: Path) -> list[RunArtifacts]:
+    """Return runs from the run-id layout."""
     runs: list[RunArtifacts] = []
     if not raw_root.exists():
         return runs
@@ -70,26 +70,6 @@ def iter_runs(raw_root: Path, include_legacy: bool = False) -> list[RunArtifacts
                     )
                 )
 
-        if include_legacy:
-            for algorithm in ALGORITHMS:
-                result_json = scenario_dir / f"{algorithm}.json"
-                if not result_json.exists():
-                    continue
-                runs.append(
-                    RunArtifacts(
-                        scenario=scenario,
-                        algorithm=algorithm,
-                        run_id="legacy",
-                        run_index=1,
-                        result_json=result_json,
-                        pcap=_optional(scenario_dir / f"{algorithm}.pcap"),
-                        cwnd_csv=_optional(scenario_dir / f"{algorithm}_cwnd.csv"),
-                        quic_sender_state_csv=None,
-                        ping_csv=_optional(scenario_dir / f"{algorithm}_ping.csv"),
-                        metadata_json=None,
-                    )
-                )
-
     return runs
 
 
@@ -117,14 +97,13 @@ def extract_status(payload: dict | None) -> str:
     return "ok"
 
 
-def extract_throughput_mbps(payload: dict | None, algorithm: str) -> float | None:
+def extract_throughput_mbps(payload: dict | None) -> float | None:
     if not payload:
         return None
 
-    if algorithm == "quic":
-        server_metrics = payload.get("server_metrics")
-        if isinstance(server_metrics, dict) and "throughput_mbps" in server_metrics:
-            return _as_float(server_metrics.get("throughput_mbps"))
+    server_metrics = payload.get("server_metrics")
+    if isinstance(server_metrics, dict) and "throughput_mbps" in server_metrics:
+        return _as_float(server_metrics.get("throughput_mbps"))
 
     if "throughput_mbps" in payload:
         return _as_float(payload.get("throughput_mbps"))
@@ -195,21 +174,6 @@ def cwnd_stats(path: Path | None) -> dict[str, float | int | None]:
     }
 
 
-def _effective_status(payload: dict | None, algorithm: str) -> str:
-    status = extract_status(payload)
-    if (
-        algorithm == "quic"
-        and status == "error"
-        and isinstance(payload, dict)
-        and isinstance(payload.get("server_metrics"), dict)
-    ):
-        server_metrics = payload["server_metrics"]
-        bytes_received = _as_float(server_metrics.get("bytes_received")) or 0.0
-        if server_metrics.get("status") == "ok" and bytes_received > 0:
-            return "partial_ok"
-    return status
-
-
 def extract_sender_throughput_mbps(payload: dict | None, algorithm: str) -> float | None:
     if not payload:
         return None
@@ -249,9 +213,10 @@ def extract_goodput_ratio(payload: dict | None, algorithm: str) -> float | None:
 
     if algorithm == "quic":
         server_metrics = payload.get("server_metrics")
-        if not isinstance(server_metrics, dict):
-            return None
-        received = _as_float(server_metrics.get("bytes_received"))
+        if isinstance(server_metrics, dict):
+            received = _as_float(server_metrics.get("bytes_received"))
+        else:
+            received = _as_float(payload.get("bytes_received"))
         sent = _as_float(payload.get("bytes_sent"))
     else:
         end = payload.get("end", {})
@@ -267,9 +232,9 @@ def extract_goodput_ratio(payload: dict | None, algorithm: str) -> float | None:
     return received / sent
 
 
-def build_rows(raw_root: Path, include_legacy: bool = False) -> list[dict]:
+def build_rows(raw_root: Path) -> list[dict]:
     rows = []
-    for run in iter_runs(raw_root, include_legacy=include_legacy):
+    for run in iter_runs(raw_root):
         payload = load_json(run.result_json)
         metadata = load_json(run.metadata_json)
         row = {
@@ -277,9 +242,8 @@ def build_rows(raw_root: Path, include_legacy: bool = False) -> list[dict]:
             "algorithm": run.algorithm,
             "run_id": run.run_id,
             "run_index": run.run_index,
-            "status": _effective_status(payload, run.algorithm),
-            "is_legacy": run.run_id == "legacy",
-            "throughput_mbps": extract_throughput_mbps(payload, run.algorithm),
+            "status": extract_status(payload),
+            "throughput_mbps": extract_throughput_mbps(payload),
             "sender_throughput_mbps": extract_sender_throughput_mbps(
                 payload, run.algorithm
             ),

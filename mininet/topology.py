@@ -31,32 +31,32 @@ class TestTopology:
         # controller process is required.
         self.net = Mininet(controller=None, link=TCLink)
 
-        client = self.net.addHost("client", ip="10.0.1.2/24")
-        server = self.net.addHost("server", ip="10.0.2.2/24")
-        router = self.net.addHost("router", ip="10.0.1.1/24")
+        client = self.net.addHost("client", ip="10.67.1.2/24")
+        server = self.net.addHost("server", ip="10.67.2.2/24")
+        router = self.net.addHost("router", ip="10.67.1.1/24")
 
         self.net.addLink(
             client,
             router,
             intfName1="client-eth",
             intfName2="router-eth1",
-            params1={"ip": "10.0.1.2/24"},
-            params2={"ip": "10.0.1.1/24"},
+            params1={"ip": "10.67.1.2/24"},
+            params2={"ip": "10.67.1.1/24"},
         )
         self.net.addLink(
             router,
             server,
             intfName1="router-eth2",
             intfName2="server-eth",
-            params1={"ip": "10.0.2.1/24"},
-            params2={"ip": "10.0.2.2/24"},
+            params1={"ip": "10.67.2.1/24"},
+            params2={"ip": "10.67.2.2/24"},
         )
 
         self.net.start()
 
         router.cmd("sysctl -w net.ipv4.ip_forward=1")
-        client.cmd("ip route replace default via 10.0.1.1")
-        server.cmd("ip route replace default via 10.0.2.1")
+        client.cmd("ip route replace default via 10.67.1.1")
+        server.cmd("ip route replace default via 10.67.2.1")
 
         return client, server, router
 

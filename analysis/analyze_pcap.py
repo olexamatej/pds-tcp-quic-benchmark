@@ -110,16 +110,15 @@ def analyze_all(
     raw_root: Path,
     timeout: int = 120,
     jobs: int = 1,
-    include_legacy: bool = False,
 ) -> dict:
-    """Analyze all pcap files under flat or run-id results layouts."""
+    """Analyze all pcap files under run-id results layouts."""
     summary: dict[str, dict[str, dict]] = {}
     if not raw_root.exists():
         return summary
 
     tasks = [
         (run.scenario, run.algorithm, run.run_id, str(run.pcap), timeout)
-        for run in iter_runs(raw_root, include_legacy=include_legacy)
+        for run in iter_runs(raw_root)
         if run.pcap
     ]
 
@@ -178,11 +177,6 @@ def parse_args() -> argparse.Namespace:
         default=1,
         help="Parallel pcap analysis jobs, or 'auto' for up to 4 jobs",
     )
-    parser.add_argument(
-        "--include-legacy",
-        action="store_true",
-        help="Include old flat pcap artifacts in the pcap summary",
-    )
     return parser.parse_args()
 
 
@@ -196,7 +190,6 @@ if __name__ == "__main__":
             Path(arguments.raw_root),
             timeout=arguments.timeout,
             jobs=arguments.jobs,
-            include_legacy=arguments.include_legacy,
         )
 
     output_path = Path(arguments.out)

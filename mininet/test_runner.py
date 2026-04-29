@@ -246,7 +246,7 @@ class TestRunner:
             [
                 "iperf3",
                 "-c",
-                "10.0.2.2",
+                "10.67.2.2",
                 "-p",
                 "5201",
                 "-t",
@@ -464,10 +464,6 @@ class TestRunner:
                             "status": quic_status,
                             "implementation": quic_implementation,
                             "ping_sample_count": len(ping_samples),
-                            "quic_cc_mode": (
-                                "aioquic default unless external binary "
-                                "documents another mode"
-                            ),
                             "quic_sender_state_csv": str(
                                 quic_run_dir / "quic_sender_state.csv"
                             ),

@@ -24,7 +24,7 @@ def main() -> None:
         client, _server, router = topology.create()
         for scenario, profile in topology.scenarios.items():
             topology.apply_scenario(router, scenario)
-            ping_output = client.cmd("ping -c 10 -i 0.2 10.0.2.2")
+            ping_output = client.cmd("ping -c 10 -i 0.2 10.67.2.2")
             qdisc_output = router.cmd("tc -s qdisc show")
             client_qdisc = client.cmd("tc qdisc show dev client-eth")
             results["scenarios"][scenario] = {

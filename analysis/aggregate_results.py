@@ -80,10 +80,9 @@ def aggregate(
     raw_root: Path,
     out_dir: Path,
     pcap_summary_path: Path | None = None,
-    include_legacy: bool = False,
-    median_statuses: tuple[str, ...] = ("ok", "partial_ok"),
+    median_statuses: tuple[str, ...] = ("ok",),
 ) -> tuple[Path, Path]:
-    rows = build_rows(raw_root, include_legacy=include_legacy)
+    rows = build_rows(raw_root)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     runs_df = pd.DataFrame(rows)
@@ -109,8 +108,6 @@ def aggregate(
     median_source = runs_df.copy()
     if "status" in median_source.columns:
         median_source = median_source[median_source["status"].isin(median_statuses)]
-    if "is_legacy" in median_source.columns and not include_legacy:
-        median_source = median_source[~median_source["is_legacy"].fillna(False)]
 
     if median_source.empty:
         median_df = pd.DataFrame(
@@ -152,11 +149,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--raw-root", default="results/raw")
     parser.add_argument("--out-dir", default="results")
     parser.add_argument("--pcap-summary", default="results/pcap_summary.json")
-    parser.add_argument(
-        "--include-legacy",
-        action="store_true",
-        help="Include old flat artifacts in summaries and medians",
-    )
     return parser.parse_args()
 
 
@@ -166,7 +158,6 @@ if __name__ == "__main__":
         Path(args.raw_root),
         Path(args.out_dir),
         pcap_summary_path=Path(args.pcap_summary),
-        include_legacy=args.include_legacy,
     )
     print(f"Saved: {runs}")
     print(f"Saved: {medians}")

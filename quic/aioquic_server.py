@@ -169,7 +169,7 @@ async def run_server(args: argparse.Namespace) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run aioquic sink server")
-    parser.add_argument("--host", default="10.0.2.2")
+    parser.add_argument("--host", default="10.67.2.2")
     parser.add_argument("--port", type=int, default=4433)
     parser.add_argument("--duration", type=float, default=120.0)
     parser.add_argument("--out", default="/tmp/pds_quic_server.json")

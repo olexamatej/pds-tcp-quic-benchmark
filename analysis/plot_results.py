@@ -510,7 +510,7 @@ def _extract_tcp_throughput_series_from_pcap(run) -> pd.DataFrame:
         "-Y",
         (
             f"tcp.dstport == {TCP_BULK_PORT} && tcp.len > 0 "
-            "&& ip.dst == 10.0.2.2 && sll.pkttype == 4"
+            "&& ip.dst == 10.67.2.2 && sll.pkttype == 4"
         ),
         "-T",
         "fields",
@@ -575,7 +575,7 @@ def _extract_quic_throughput_series_from_pcap(run) -> pd.DataFrame:
         "-Y",
         (
             f"udp.dstport == {QUIC_PORT} && udp.length > 8 "
-            "&& ip.dst == 10.0.2.2 && sll.pkttype == 4"
+            "&& ip.dst == 10.67.2.2 && sll.pkttype == 4"
         ),
         "-T",
         "fields",
