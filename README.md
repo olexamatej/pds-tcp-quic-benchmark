@@ -1,66 +1,23 @@
-# PDS Transport Protocol Comparison
+# PDS TCP/QUIC Benchmark
 
-Runs TCP (Reno, CUBIC, BBR) and QUIC benchmarks in Mininet and generates plots
-and a PDF report.
+Created for the PDS course at the Faculty of Information Technology, Brno
+University of Technology (FIT BUT). The project uses Mininet to compare TCP
+Reno, CUBIC, and BBR with QUIC under Wi-Fi-like loss, satellite-like delay and
+jitter, and bufferbloat.
 
-Scenarios include WiFi, Starlink-like latency/jitter, and bufferbloat. Raw data,
-pcaps, plots, and the generated report are stored in the repository.
+Run on Linux with Docker Compose and GNU Make. Mininet uses a privileged
+container with host networking. The BBR tests require host kernel support
+for TCP BBR and the `fq` queue discipline.
 
-## Requirements
-
-- Linux host
-- Docker with `docker compose`
-
-## Run
-
-Build and start the environment:
-
-```bash
+```sh
 make setup
+make test-short
+make down
 ```
 
-Run the main benchmark:
-
-```bash
-make test
-```
-
-This runs the default experiment set and stores outputs under `results/`.
-
-Generate plots and summaries:
-
-```bash
-make graphs
-make report
-```
-
-`make graphs` processes pcaps and creates the figures in `results/plots/`.
-`make report` generates `results/report_summary.md`.
-
-Build the PDF report:
-
-```bash
-make docs
-```
-
-Create the submission archive:
-
-```bash
-make make_zip
-```
-
-## Useful shortcuts
-
-```bash
-make test-short   # quick smoke test
-make quick        # shorter benchmark run
-make validate     # check scenario emulation
-make clean        # remove generated artifacts
-```
-
-## Outputs
-
-- `results/raw/` - raw run data and pcaps
-- `results/plots/` - generated figures
-- `results/report_summary.md` - markdown summary
-- `docs/samplepaper.pdf` - final PDF
+Use `make test` for the main experiment. It writes local run data to
+`results/raw/`. While the container is running, use `make graphs` and
+`make report` to regenerate the plots and Markdown summary. The repository
+includes [example plots](results/plots/) and a
+[benchmark summary](results/report_summary.md). Use `make docs` with LaTeX to
+build the report PDF.

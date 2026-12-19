@@ -5,3 +5,16 @@ __pycache__/
 results/payload/
 results/raw
 results/validation
+.venv/
+.env.*
+*.pcap
+*.pcapng
+*.cap
+*.pptx
+docs/samplepaper.aux
+docs/samplepaper.fdb_latexmk
+docs/samplepaper.fls
+docs/samplepaper.log
+docs/samplepaper.out
+docs/samplepaper.pdf
+docs/samplepaper.synctex.gz

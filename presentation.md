@@ -1,7 +1,6 @@
 ## Analýza transportních protokolů a algoritmů pro řízení zahlcení
 
 Matej Olexa
-xolexa03
 
 Cieľ: porovnať správanie transportov
 Scenáre: Wi-Fi, Satellite, bufferbloat
